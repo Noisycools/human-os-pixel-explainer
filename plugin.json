@@ -1,0 +1,15 @@
+{
+  "name": "human-os-pixel-explainer",
+  "displayName": "Human OS Pixel Explainer",
+  "version": "2.0.0",
+  "description": "Hybrid Core + Bespoke Episode pixel-art video engine for producing non-repetitive 9:16 vertical 16-bit explainers (15-60s) with multi-biome stages, custom animated props, adaptive RPG/OS/platformer UI archetypes, simulated interactivity, and procedural chiptune audio.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Human OS Studio"
+  },
+  "suggestedPrompts": [
+    "Render the Wall of Awful final-boss episode and run the anti-stiffness & visual variety QA gate",
+    "Create a 35-second bespoke Human OS pixel explainer about why shower thoughts happen using steamy_bathroom + brain_control_room",
+    "Design a Visual Diversity Contract and custom props for an episode on decision fatigue in a parallax supermarket"
+  ]
+}

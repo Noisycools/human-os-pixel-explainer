@@ -1,0 +1,476 @@
+{
+  "meta": {
+    "id": "hidden-stamina-bug",
+    "title": "Why You Feel Exhausted After Doing Nothing (The Hidden Stamina Bug)",
+    "fps": 30,
+    "pixelMode": "hibit",
+    "bgmPath": "audio/bgm_lofi_chip.wav",
+    "bgmVolume": 0.45,
+    "showSafeGuides": false
+  },
+  "beats": [
+    {
+      "id": "beat-1-hook",
+      "durationSec": 3.0,
+      "sceneType": "desk_room",
+      "palette": "cozy-midnight-desk",
+      "weather": "rain",
+      "transitionIn": "none",
+      "headerTag": "HUMAN OS v2.4  [ALERT]",
+      "cameraPanX": 4,
+      "protagonist": {
+        "pose": "exhausted_slump",
+        "mood": "tired",
+        "microLife": {
+          "zzz": true,
+          "monitorGlow": true
+        }
+      },
+      "hud": {
+        "stats": [
+          {
+            "key": "stamina",
+            "label": "STAMINA",
+            "from": 68,
+            "to": 18,
+            "color": "stamina",
+            "hitAtSec": 0.25
+          }
+        ],
+        "floatingTexts": [
+          {
+            "text": "-50 STAMINA",
+            "x": 115,
+            "y": 190,
+            "atSec": 0.3,
+            "style": "damage"
+          }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "Did nothing all day, yet your stamina bar hit 18%?",
+          "portraitMood": "tired",
+          "startAtSec": 0.08,
+          "charsPerSec": 34
+        }
+      },
+      "hitStopAtSec": [0.25],
+      "sfx": [
+        { "cue": "debuff_hit", "atSec": 0.25, "volume": 0.55 },
+        { "cue": "stat_drain", "atSec": 0.38, "volume": 0.45 }
+      ]
+    },
+    {
+      "id": "beat-2-diagnosis",
+      "durationSec": 3.5,
+      "sceneType": "desk_room",
+      "palette": "cozy-midnight-desk",
+      "weather": "rain",
+      "transitionIn": "none",
+      "headerTag": "STATUS DIAGNOSTIC",
+      "cameraPanX": -4,
+      "protagonist": {
+        "pose": "doomscrolling_phone",
+        "mood": "tired",
+        "microLife": {
+          "sweat": true,
+          "monitorGlow": true
+        }
+      },
+      "hud": {
+        "stats": [
+          {
+            "key": "stamina",
+            "label": "STAMINA",
+            "from": 18,
+            "to": 15,
+            "color": "stamina",
+            "hitAtSec": 0.4
+          },
+          {
+            "key": "focus",
+            "label": "FOCUS",
+            "from": 72,
+            "to": 30,
+            "color": "focus",
+            "hitAtSec": 0.5
+          }
+        ],
+        "statusBadge": {
+          "kind": "debuff",
+          "title": "DEBUFF: HIDDEN DRAIN",
+          "subtitle": "-40% Willpower Regen",
+          "appearAtSec": 0.35
+        },
+        "floatingTexts": [
+          {
+            "text": "-42 FOCUS",
+            "x": 150,
+            "y": 205,
+            "atSec": 0.55,
+            "style": "damage"
+          }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "You weren't actually resting. Something was draining you.",
+          "portraitMood": "tired",
+          "startAtSec": 0.12,
+          "charsPerSec": 34
+        }
+      },
+      "hitStopAtSec": [0.5],
+      "sfx": [
+        { "cue": "ui_click", "atSec": 0.35, "volume": 0.42 },
+        { "cue": "stat_drain", "atSec": 0.5, "volume": 0.45 }
+      ]
+    },
+    {
+      "id": "beat-3-brain-ram",
+      "durationSec": 4.0,
+      "sceneType": "brain_os",
+      "palette": "kernel-cyber-retro",
+      "weather": "cyber_grid",
+      "transitionIn": "bayer_wipe",
+      "headerTag": "BRAIN OS // KERNEL VIEW",
+      "cameraPanX": 0,
+      "protagonist": {
+        "pose": "overwhelmed_panic",
+        "mood": "stressed"
+      },
+      "brainModule": {
+        "type": "ram_overload",
+        "intensity": 0.95,
+        "label": "WORKING RAM",
+        "sublabel": "99% FULL"
+      },
+      "hud": {
+        "stats": [
+          {
+            "key": "focus",
+            "label": "RAM FREE",
+            "from": 38,
+            "to": 4,
+            "color": "focus",
+            "hitAtSec": 0.55
+          }
+        ],
+        "floatingTexts": [
+          {
+            "text": "BUG DETECTED!",
+            "x": 120,
+            "y": 146,
+            "atSec": 0.55,
+            "style": "alert"
+          }
+        ],
+        "dialogue": {
+          "speaker": "KERNEL",
+          "text": "Psychologists call this the Zeigarnik Effect.",
+          "portraitMood": "stressed",
+          "startAtSec": 0.2,
+          "charsPerSec": 32
+        }
+      },
+      "hitStopAtSec": [0.55],
+      "sfx": [
+        { "cue": "debuff_hit", "atSec": 0.55, "volume": 0.54 },
+        { "cue": "ui_click", "atSec": 1.5, "volume": 0.35 },
+        { "cue": "ui_click", "atSec": 2.3, "volume": 0.35 }
+      ]
+    },
+    {
+      "id": "beat-4-battery-leak",
+      "durationSec": 4.0,
+      "sceneType": "brain_os",
+      "palette": "kernel-cyber-retro",
+      "weather": "cyber_grid",
+      "transitionIn": "none",
+      "headerTag": "BRAIN OS // POWER MONITOR",
+      "cameraPanX": 0,
+      "protagonist": {
+        "pose": "overwhelmed_panic",
+        "mood": "stressed"
+      },
+      "brainModule": {
+        "type": "battery_leak",
+        "intensity": 0.9,
+        "label": "STAMINA LEAK",
+        "sublabel": "-19/SEC"
+      },
+      "hud": {
+        "stats": [
+          {
+            "key": "stamina",
+            "label": "STAMINA",
+            "from": 34,
+            "to": 14,
+            "color": "stamina",
+            "hitAtSec": 0.4
+          }
+        ],
+        "floatingTexts": [
+          {
+            "text": "-15 STAMINA",
+            "x": 116,
+            "y": 152,
+            "atSec": 0.45,
+            "style": "damage"
+          }
+        ],
+        "dialogue": {
+          "speaker": "KERNEL",
+          "text": "Every unfinished task runs a silent loop in background RAM.",
+          "portraitMood": "stressed",
+          "startAtSec": 0.15,
+          "charsPerSec": 34
+        }
+      },
+      "hitStopAtSec": [0.4],
+      "sfx": [
+        { "cue": "stat_drain", "atSec": 0.4, "volume": 0.48 },
+        { "cue": "debuff_hit", "atSec": 2.0, "volume": 0.42 }
+      ]
+    },
+    {
+      "id": "beat-5-overwhelmed",
+      "durationSec": 3.5,
+      "sceneType": "desk_room",
+      "palette": "cozy-midnight-desk",
+      "weather": "night_stars",
+      "transitionIn": "bayer_wipe",
+      "headerTag": "THERMAL THROTTLE",
+      "cameraPanX": 5,
+      "protagonist": {
+        "pose": "overwhelmed_panic",
+        "mood": "stressed",
+        "microLife": {
+          "sweat": true,
+          "monitorGlow": true
+        }
+      },
+      "hud": {
+        "stats": [
+          {
+            "key": "stamina",
+            "label": "STAMINA",
+            "from": 14,
+            "to": 9,
+            "color": "stamina",
+            "hitAtSec": 0.3
+          }
+        ],
+        "statusBadge": {
+          "kind": "debuff",
+          "title": "DEBUFF: 47 OPEN LOOPS",
+          "subtitle": "Zero Idle Recovery",
+          "appearAtSec": 0.25
+        },
+        "floatingTexts": [
+          {
+            "text": "CRIT! -5 HP",
+            "x": 122,
+            "y": 196,
+            "atSec": 0.35,
+            "style": "damage"
+          }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "Your body sits still while your brain renders 47 tabs.",
+          "portraitMood": "stressed",
+          "startAtSec": 0.12,
+          "charsPerSec": 34
+        }
+      },
+      "hitStopAtSec": [0.3],
+      "sfx": [
+        { "cue": "debuff_hit", "atSec": 0.3, "volume": 0.52 }
+      ]
+    },
+    {
+      "id": "beat-6-patch-quest",
+      "durationSec": 4.5,
+      "sceneType": "desk_room",
+      "palette": "golden-hour-study",
+      "weather": "golden_clouds",
+      "transitionIn": "bayer_wipe",
+      "headerTag": "OS PATCH // 2-MIN FIX",
+      "cameraPanX": -4,
+      "protagonist": {
+        "pose": "typing_flow",
+        "mood": "focus",
+        "microLife": {
+          "monitorGlow": true
+        }
+      },
+      "hud": {
+        "stats": [
+          {
+            "key": "focus",
+            "label": "FOCUS",
+            "from": 30,
+            "to": 72,
+            "color": "focus",
+            "hitAtSec": 0.5,
+            "regen": true
+          }
+        ],
+        "questCard": {
+          "title": "QUEST: CLOSE THE LOOPS",
+          "items": [
+            { "text": "Write top 3 open loops", "checkAtSec": 0.8 },
+            { "text": "Pick 1 tiny next step", "checkAtSec": 1.9 },
+            { "text": "Park the rest on paper", "checkAtSec": 3.0 }
+          ]
+        },
+        "floatingTexts": [
+          {
+            "text": "+50 XP",
+            "x": 170,
+            "y": 168,
+            "atSec": 2.0,
+            "style": "xp"
+          }
+        ],
+        "dialogue": {
+          "speaker": "PATCH",
+          "text": "Fix it in 2 minutes: write every open loop plus 1 next step.",
+          "portraitMood": "focus",
+          "startAtSec": 0.15,
+          "charsPerSec": 35
+        }
+      },
+      "hitStopAtSec": [],
+      "sfx": [
+        { "cue": "quest_complete", "atSec": 0.8, "volume": 0.48 },
+        { "cue": "xp_coin", "atSec": 1.9, "volume": 0.48 },
+        { "cue": "quest_complete", "atSec": 3.0, "volume": 0.52 }
+      ]
+    },
+    {
+      "id": "beat-7-levelup",
+      "durationSec": 4.0,
+      "sceneType": "desk_room",
+      "palette": "golden-hour-study",
+      "weather": "golden_clouds",
+      "transitionIn": "flash_cut",
+      "headerTag": "SYSTEM RESTORED",
+      "cameraPanX": 3,
+      "protagonist": {
+        "pose": "eureka_levelup",
+        "mood": "happy",
+        "microLife": {
+          "aura": true
+        }
+      },
+      "hud": {
+        "stats": [
+          {
+            "key": "stamina",
+            "label": "STAMINA",
+            "from": 24,
+            "to": 94,
+            "color": "stamina",
+            "hitAtSec": 0.2,
+            "regen": true
+          },
+          {
+            "key": "focus",
+            "label": "FOCUS",
+            "from": 48,
+            "to": 96,
+            "color": "focus",
+            "hitAtSec": 0.2,
+            "regen": true
+          }
+        ],
+        "statusBadge": {
+          "kind": "buff",
+          "title": "BUFF: FLOW STATE",
+          "subtitle": "2x Stamina & Focus Regen",
+          "appearAtSec": 0.25
+        },
+        "skillTree": {
+          "title": "SKILL UNLOCKED",
+          "nodes": [
+            { "id": "dump", "label": "DUMP", "unlockedAtSec": 0.0 },
+            { "id": "plan", "label": "PLAN", "unlockedAtSec": 0.5 },
+            { "id": "flow", "label": "FLOW", "unlockedAtSec": 1.1 }
+          ]
+        },
+        "floatingTexts": [
+          {
+            "text": "LEVEL UP!",
+            "x": 120,
+            "y": 182,
+            "atSec": 0.35,
+            "style": "levelup"
+          }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "Once a real plan exists, your brain finally closes the loop.",
+          "portraitMood": "happy",
+          "startAtSec": 0.15,
+          "charsPerSec": 35
+        }
+      },
+      "hitStopAtSec": [],
+      "sfx": [
+        { "cue": "level_up_arpeggio", "atSec": 0.25, "volume": 0.58 },
+        { "cue": "buff_chime", "atSec": 1.1, "volume": 0.48 }
+      ]
+    },
+    {
+      "id": "beat-8-loop-outro",
+      "durationSec": 3.5,
+      "sceneType": "desk_room",
+      "palette": "golden-hour-study",
+      "weather": "golden_clouds",
+      "transitionIn": "none",
+      "headerTag": "HUMAN OS // NOMINAL",
+      "cameraPanX": -3,
+      "protagonist": {
+        "pose": "sipping_coffee",
+        "mood": "happy",
+        "microLife": {
+          "aura": true
+        }
+      },
+      "hud": {
+        "stats": [
+          {
+            "key": "stamina",
+            "label": "STAMINA",
+            "from": 94,
+            "to": 100,
+            "color": "stamina",
+            "hitAtSec": 0.2,
+            "regen": true
+          }
+        ],
+        "floatingTexts": [
+          {
+            "text": "+100 CLARITY",
+            "x": 122,
+            "y": 182,
+            "atSec": 0.45,
+            "style": "xp"
+          }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "Close your background tabs... or tomorrow you'll ask again:",
+          "portraitMood": "happy",
+          "startAtSec": 0.1,
+          "charsPerSec": 32
+        }
+      },
+      "hitStopAtSec": [],
+      "sfx": [
+        { "cue": "buff_chime", "atSec": 0.35, "volume": 0.45 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "human-os-pixel-explainer-engine",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Hybrid Core + Bespoke Episode Remotion pixel-art engine for Human OS 9:16 vertical explainers",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "audio": "node scripts/generate-audio.mjs",
+    "render:boss": "node scripts/render-episode.mjs wall-of-awful",
+    "qa:boss": "node ../qa/verify.mjs out/wall-of-awful.mp4",
+    "render:sample": "node scripts/render-episode.mjs episodes/hidden-stamina-bug.episode.json",
+    "qa:sample": "node ../qa/verify.mjs out/hidden-stamina-bug.mp4 episodes/hidden-stamina-bug.episode.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.286",
+    "pngjs": "^7.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.286",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.7.3"
+  }
+}

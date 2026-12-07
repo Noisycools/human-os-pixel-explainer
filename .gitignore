@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Rendered video & QA outputs
+**/remotion-engine/out/
+*.mp4
+*.qa-sheet.png
+
+# Build & cache
+dist/
+.remotion/
+.cache/
+
+# Environment & OS
+.env
+.env.*
+.DS_Store
+Thumbs.db
