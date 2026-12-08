@@ -19,17 +19,17 @@ export const WALL_OF_AWFUL_META = {
       {
         id: 'paradox',
         style: 'paradox' as const,
-        text: 'WHY A 5-MIN EMAIL FEELS LIKE A FINAL BOSS',
+        text: 'WHY A 5-MIN TASK FEELS LIKE A FINAL BOSS',
       },
       {
         id: 'counterintuitive',
         style: 'counterintuitive' as const,
-        text: 'THE HARDEST PART OF A 5-MIN TASK IS NOT THE TASK',
+        text: 'THE HARDEST PART IS NOT THE 5-MIN TASK',
       },
       {
         id: 'shame-reframe',
         style: 'shame-reframe' as const,
-        text: 'NOT LAZY: YOU ARE STARING AT AN EMOTIONAL WALL',
+        text: 'NOT LAZY: YOU HIT AN EMOTIONAL WALL',
       },
     ],
   },
@@ -57,7 +57,7 @@ export const WALL_OF_AWFUL_META = {
         new: 'IF dread hits -> type 1 ugly sentence',
       },
     ],
-    statBefore: { label: 'FRICTION', value: 92 },
+    statBefore: { label: 'MOMENTUM', value: 12 },
     statAfter: { label: 'MOMENTUM', value: 88 },
   },
   reHookAtSec: 17.0,
@@ -84,7 +84,7 @@ export const WALL_OF_AWFUL_META = {
     ],
     transitions: [
       'battle_encounter_flash',
-      'pixel_dissolve',
+      'crt_glitch',
       'horizontal_wipe',
       'iris_wipe',
     ],
@@ -103,6 +103,7 @@ export const BEATS = {
 export const WALL_OF_AWFUL_AUDIO: EpisodeAudioPlan = {
   bgmPath: 'audio/bgm_boss_chiptune.wav',
   bgmVolume: 0.44,
+  loopSeam: true,
   cues: [
     // Act 1: Walk up -> email ping -> boss mutation roar!
     { cue: 'ui_click', atSec: 0.35, volume: 0.42 },

@@ -37,6 +37,8 @@ export interface EpisodeAudioPlan {
   voiceoverVolume?: number;
   /** Optional spoken segment windows used to smoothly duck BGM & boost speech-reactive energy */
   voiceoverSegments?: readonly VoiceoverSegment[];
+  /** Keep BGM energy steady through loop boundary (tiny 4f ramp instead of 24f silence fade) */
+  loopSeam?: boolean;
   cues: readonly ScheduledSfx[];
 }
 
@@ -104,8 +106,10 @@ export const CoreAudioTrack: React.FC<{
           src={staticFile(plan.bgmPath)}
           loop
           volume={(f) => {
-            const fadeIn = Math.min(1, f / 15);
-            const fadeOut = Math.min(1, Math.max(0, (totalFrames - f) / 24));
+            const fadeIn = plan.loopSeam ? Math.min(1, (f + 1) / 4) : Math.min(1, f / 15);
+            const fadeOut = plan.loopSeam
+              ? Math.min(1, Math.max(0.28, (totalFrames - f) / 6))
+              : Math.min(1, Math.max(0, (totalFrames - f) / 24));
             const duck = plan.voiceoverSegments
               ? computeVoiceDuckMultiplier(f / fps, plan.voiceoverSegments)
               : plan.voiceoverPath

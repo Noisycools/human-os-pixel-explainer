@@ -78,10 +78,10 @@ export function applyPixelTransition(
   }
 
   if (type === 'battle_encounter_flash') {
-    // Classic 16-bit JRPG encounter: 2 rapid flash strobes -> horizontal shutter blinds open!
-    if (p < 0.38) {
-      const strobe = Math.floor(p * 18) % 2 === 0;
-      buf.rectDither(0, 0, W, H, strobe ? opt.flashColor : opt.voidColor, 0.92);
+    // Classic 16-bit JRPG encounter: WCAG-safe single crisp accent flash -> horizontal shutter blinds open (<= 2 flashes/sec!)
+    if (p < 0.34) {
+      const flash = p < 0.16;
+      buf.rectDither(0, 0, W, H, flash ? opt.accentColor : opt.voidColor, 0.78);
       return;
     }
     const blindP = clamp((p - 0.38) / 0.62, 0, 1);
