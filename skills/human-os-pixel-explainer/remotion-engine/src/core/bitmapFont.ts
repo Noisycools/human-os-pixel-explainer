@@ -240,16 +240,24 @@ const DEBUFF_WORDS = new Set([
   'bug', 'bugs', 'drain', 'drains', 'draining', 'residue', 'awful', 'wall', 'fear',
   'shame', 'guilt', 'crash', 'tax', 'trap', 'debuff', 'leak', 'frozen', 'stuck',
   'overload', 'friction', 'panic', 'lazy', 'broken', 'costs', 'steals', 'loss', 'block',
+  // Indonesian (`lang: 'id'`) debuff keywords
+  'lelah', 'tunda', 'menunda', 'jebakan', 'beban', 'macet', 'bocor', 'malas', 'panik', 'rusak', 'residu',
 ]);
 const BUFF_WORDS = new Set([
   'patch', 'flow', 'clear', 'clears', 'reset', 'plan', 'buff', 'start', 'win',
   'shatter', 'shatters', 'done', 'park', 'parked', 'save', 'focus', 'clarity', 'free', 'fix',
+  // Indonesian (`lang: 'id'`) buff keywords
+  'fokus', 'rencana', 'jeda', 'selesai', 'tenang', 'mulai', 'simpan', 'lega', 'beres', 'solusi',
 ]);
 const WARN_WORDS = new Set([
   'wait', 'warning', 'loop', 'loops', 'alert', 'still', 'secret', 'catch', 'twist', 'boss', 'not',
+  // Indonesian (`lang: 'id'`) warning keywords
+  'tunggu', 'waspada', 'bukan', 'masih', 'rahasia', 'jebak', 'bos',
 ]);
 const INFO_WORDS = new Set([
   'brain', 'os', 'ram', 'if', 'then', 'switch', 'tab', 'tabs', 'study', 'science', 'seconds', 'sec', '60s',
+  // Indonesian (`lang: 'id'`) system/info keywords
+  'otak', 'jika', 'maka', 'detik', 'menit', 'riset', 'studi', 'pindah', 'layar',
 ]);
 
 export function classifyKeywordSemantic(word: string): 'debuff' | 'buff' | 'warning' | 'info' | 'neutral' {

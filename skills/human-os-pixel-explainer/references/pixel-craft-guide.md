@@ -126,3 +126,16 @@ Before marking any episode complete, inspect `out/<slug>.qa-sheet.png` and still
 4. **Focal Contrast & Calm Backdrops:** Hero metaphor pops over dimmed/muted background; no messy noise clutter.
 5. **Speech Bubble Semantics:** Character tails point toward speaker; narrator frames have zero tails.
 6. **Compression & Safety:** Clean under `--compress-test` (3–4 Mbps), `<= 3` full-screen flashes/sec, smooth loop seam.
+
+---
+
+## 10. Indonesian Localization Design (`meta.lang: "id"`)
+
+Indonesian words are on average ~15–22% longer than English equivalents due to agglutinative affixes (`me-...-kan`, `per-...-an`, reduplication like `menunda-nunda`). To keep mobile legibility crisp without text clipping:
+
+- **Schema Field:** Set `meta.lang: "id"` in `EpisodeSchema` (defaults to `"en"` when omitted).
+- **Adjusted Line-Length Cap:** `HumanOsVideo` automatically tightens `drawKaraokeCaption`'s `maxCharsPerLine` from **`16`** (`en`) to **`15`** (`id`) at `scale: 2` (`56–64px` physical), preventing awkward 4th-line truncation inside `SAFE_ZONE_270.w` (`214px`).
+- **Beat Copy Budget (`id`):** Keep Indonesian beat dialogue `<= 38` characters per 2.5–3.5s beat (`<= 16 CPS`) and prefer crisp conversational verbs (`tunda`, `pindah`, `catat`, `jeda`) over formal academic nominalizations.
+- **Semantic Karaoke Keywords:** `src/core/bitmapFont.ts` includes Indonesian keyword sets across all 4 semantic roles (`lelah`/`tunda`/`macet` -> coral; `fokus`/`rencana`/`selesai` -> mint; `tunggu`/`bukan`/`waspada` -> amber; `otak`/`jika`/`maka`/`detik` -> cyan).
+- **Localized HUD & Patch Diffs:** Keep compact RPG terms (`HP`, `RAM`, `FOCUS`, `PATCH`, `DEBUFF`, `BUFF`) universal, while localizing `PatchDiffCard` clauses (`JIKA ... -> MAKA ...`) and `EndCard` comment prompts (`DEBUFF KAMU HARI INI: 1/2/3?`).
+
