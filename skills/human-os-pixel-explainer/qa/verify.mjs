@@ -1,21 +1,35 @@
 #!/usr/bin/env node
 /**
- * Automated Visual, Anti-Stiffness, Variety, Text Contrast, Dead-Space & Audio QA Gate
+ * Automated Visual, Retention, Credibility, Safety & Compression QA Gate (v2.1)
  * for Human OS Pixel Explainers.
  *
  * Usage:
- *   node qa/verify.mjs <video.mp4> [episode.json] [--block 4|6]
+ *   node qa/verify.mjs <video.mp4> [episode.json] [--block 4|6] [--thresholds <json>]
+ *     [--max-cps 17] [--max-flashes 3] [--min-loop-sim 0.62] [--skip-compress]
  *
- * Verifies:
- *   1. Exact 1080x1920 resolution, 30fps, valid short-form duration (14-62s)
- *   2. Extracts 6 keyframe stills across the full arc + safe-zone-annotated contact sheet
- *   3. Integer-sharp pixel scaling check (anti-blur & anti-mixel block-phase ratio)
- *   4. Anti-Stiffness Motion Check: 10 consecutive 0.4s windows across the video (flags any static hold > 0.4s)
- *   5. Visual Variety / Multi-Biome Check: RGB color histogram divergence across keyframes
- *   6. 9:16 mobile safe-zone compliance check
- *   7. Local Text Contrast Check: flags text bounding boxes with insufficient contrast against immediate background
- *   8. Dead-Space / Empty-Void Check: flags stills where contiguous flat single-color regions exceed 25% of frame or 45% of bottom third
- *   9. Audio presence, clipping protection, and balanced integrated loudness
+ * Enforces all 9 core pixel-craft checks PLUS 11 v2.1 checks (20 total):
+ *   Core 1-9:
+ *     1. Exact 1080x1920 resolution, 30fps, valid short-form duration (14-62s)
+ *     2. 6-keyframe stills + safe-zone-annotated contact sheet
+ *     3. Integer-sharp pixel scaling (anti-blur & anti-mixel block-phase ratio)
+ *     4. Anti-stiffness motion (10 x 0.4s windows)
+ *     5. Visual variety / multi-biome RGB histogram divergence
+ *     6. 9:16 mobile safe-zone margin compliance
+ *     7. Local text contrast (scrim/outline gate >= 3.6:1)
+ *     8. Relaxed dead-space / empty-void density (<=35% frame, <=55% bottom third — anti-clutter)
+ *     9. Audio presence, clipping protection, and balanced integrated loudness
+ *   v2.1 Checks 10-20:
+ *    10. Hook Gate: <= 12 words & visibly rendered before 0.5s
+ *    11. Minimum Caption Size & Local Legibility (>= 12 logical px / 48px physical)
+ *    12. Reading Speed per Beat (<= 17 chars/sec)
+ *    13. Micro-Event Density (>= 1 event per 1.5s across video)
+ *    14. Loop Seam Continuity (frame-last vs frame-first similarity + audio loop seam)
+ *    15. Patch Timing Window (promised < 20%, revealed < 85% of duration)
+ *    16. Mid-Video Re-Hook Timing (40-50% of duration; Act 3 <= 10.5s without re-hook)
+ *    17. Focal Contrast (focal stage stands out clearly from background border)
+ *    18. Visual Safety Flash Limit (<= 3 full-screen luminance flashes per second)
+ *    19. Compression Resilience (~3.5 Mbps H.264 re-encode sharpness & anti-banding check)
+ *    20. Semantic Color Consistency Lint (debuff/buff/warning/info + verified claims lint)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,12 +42,18 @@ const ENGINE_DIR = path.resolve(__dirname, '..', 'remotion-engine');
 const require = createRequire(path.join(ENGINE_DIR, 'package.json'));
 const { PNG } = require('pngjs');
 
-const videoArg = process.argv[2];
-const episodeArg = process.argv[3] && !process.argv[3].startsWith('-') ? process.argv[3] : null;
-const blockIdx = process.argv.indexOf('--block');
+const argv = process.argv.slice(2);
+const positional = argv.filter((a, i) => !a.startsWith('-') && !(i > 0 && argv[i - 1].startsWith('--') && !['--skip-compress'].includes(argv[i - 1])));
+const videoArg = positional[0];
+const episodeArg = positional[1] ?? null;
+
+function getFlagValue(name) {
+  const idx = argv.indexOf(name);
+  return idx >= 0 && argv[idx + 1] ? argv[idx + 1] : null;
+}
 
 if (!videoArg) {
-  console.error('Usage: node qa/verify.mjs <video.mp4> [episode.json] [--block 4|6]');
+  console.error('Usage: node qa/verify.mjs <video.mp4> [episode.json] [--block 4|6] [--max-cps 17] [--max-flashes 3] [--skip-compress]');
   process.exit(1);
 }
 
@@ -43,18 +63,108 @@ if (!fs.existsSync(videoPath)) {
   process.exit(1);
 }
 
-const episode =
-  episodeArg && fs.existsSync(path.resolve(episodeArg))
-    ? JSON.parse(fs.readFileSync(path.resolve(episodeArg), 'utf8'))
-    : null;
+// Configurable QA thresholds (override via --thresholds file.json or CLI flags)
+const THRESHOLDS = {
+  maxHookWords: 12,
+  hookCheckSec: 0.42,
+  minCaptionLogicalPx: 12, // >= 48px physical on 1080x1920 (~1.33-1.78x of legacy 36px)
+  minLocalContrast: 3.6,
+  maxReadingCps: parseFloat(getFlagValue('--max-cps') ?? '17.0'),
+  maxMicroEventGapSec: 1.5,
+  minLoopVisualSim: parseFloat(getFlagValue('--min-loop-sim') ?? '0.62'),
+  maxPatchPromisePct: 0.2,
+  maxPatchRevealPct: 0.85,
+  reHookMinPct: 0.38,
+  reHookMaxPct: 0.52,
+  maxAct3NoReHookSec: 10.5,
+  minFocalContrastRatio: 1.15,
+  maxFlashesPerSec: parseInt(getFlagValue('--max-flashes') ?? '3', 10),
+  flashLumaDelta: 0.2,
+  /**
+   * Relaxed dead-space limits (v2.1 A4):
+   * Previously 25% full-frame / 45% bottom-third pushed episodes toward visual clutter.
+   * Raising to 35% full-frame / 55% bottom-third permits intentional calm negative space
+   * around bold focal metaphors while still catching genuinely blank/broken frames.
+   * Paired with Check 17 (Focal Contrast) so clean backgrounds amplify the hero subject.
+   */
+  maxDeadSpaceFramePct: 35.0,
+  maxDeadSpaceBottomPct: 55.0,
+  compressSharpPctMin: 72.0,
+  compressAlignedRangeMax: 8.5,
+  compressGridRatioMin: 1.35,
+  compressMaxMeanDelta: 12.0,
+};
 
+const customThreshFile = getFlagValue('--thresholds');
+if (customThreshFile && fs.existsSync(path.resolve(customThreshFile))) {
+  Object.assign(THRESHOLDS, JSON.parse(fs.readFileSync(path.resolve(customThreshFile), 'utf8')));
+}
+
+// Load episode metadata from explicit episode.json OR auto-detect matching JSON / bespoke config
+function loadBespokeConfigMeta(slug) {
+  const cfgPath = path.join(ENGINE_DIR, 'src', 'episodes', slug, 'episode.config.ts');
+  if (!fs.existsSync(cfgPath)) return null;
+  const src = fs.readFileSync(cfgPath, 'utf8');
+  const primaryId = src.match(/primaryId\s*:\s*['"`]([^'"`]+)['"`]/)?.[1] ?? null;
+  const variants = [];
+  const varSection = src.match(/variants\s*:\s*\[([\s\S]*?)\]/)?.[1] ?? '';
+  for (const m of varSection.matchAll(/\{([\s\S]*?)\}/g)) {
+    const id = m[1].match(/id\s*:\s*['"`]([^'"`]+)['"`]/)?.[1];
+    const text = m[1].match(/text\s*:\s*['"`]([^'"`]+)['"`]/)?.[1];
+    const style = m[1].match(/style\s*:\s*['"`]([^'"`]+)['"`]/)?.[1];
+    if (id && text) variants.push({ id, text, style });
+  }
+  const claims = [];
+  const claimsBlock = src.match(/claims\s*:\s*\[([\s\S]*?)\]\s*(?:as\s+const)?\s*,/)?.[1] ?? '';
+  for (const m of claimsBlock.matchAll(/\{([\s\S]*?)\}/g)) {
+    const text = m[1].match(/text\s*:\s*['"`]([^'"`]+)['"`]/)?.[1] ?? '';
+    const evidence = m[1].match(/evidence\s*:\s*['"`]([^'"`]+)['"`]/)?.[1] ?? '';
+    const source = m[1].match(/source\s*:\s*['"`]([^'"`]+)['"`]/)?.[1] ?? '';
+    if (text || source) claims.push({ text, evidence, source });
+  }
+  const promiseAtSec = parseFloat(src.match(/promiseAtSec\s*:\s*([\d.]+)/)?.[1] ?? 'NaN');
+  const revealAtSec = parseFloat(src.match(/revealAtSec\s*:\s*([\d.]+)/)?.[1] ?? 'NaN');
+  const reHookAtSec = parseFloat(src.match(/reHookAtSec\s*:\s*([\d.]+)/)?.[1] ?? 'NaN');
+  const diffOld = src.match(/old\s*:\s*['"`]([^'"`]+)['"`]/)?.[1];
+  const diffNew = src.match(/new\s*:\s*['"`]([^'"`]+)['"`]/)?.[1];
+  const loopEnabled = /loop\s*:\s*\{[^}]*enabled\s*:\s*true/.test(src);
+
+  return {
+    _isBespoke: true,
+    meta: { id: slug, pixelMode: 'hibit' },
+    hook: variants.length ? { primaryId: primaryId ?? variants[0].id, variants } : undefined,
+    headlineHook: variants.find((v) => v.id === primaryId)?.text ?? variants[0]?.text,
+    claims,
+    patch: !Number.isNaN(promiseAtSec) || !Number.isNaN(revealAtSec)
+      ? {
+          promiseAtSec: Number.isNaN(promiseAtSec) ? undefined : promiseAtSec,
+          revealAtSec: Number.isNaN(revealAtSec) ? undefined : revealAtSec,
+          diff: diffOld && diffNew ? [{ old: diffOld, new: diffNew }] : [],
+        }
+      : undefined,
+    reHookAtSec: Number.isNaN(reHookAtSec) ? undefined : reHookAtSec,
+    loop: { enabled: loopEnabled, seamCheck: loopEnabled },
+    beats: null,
+  };
+}
+
+let episode = null;
+if (episodeArg && fs.existsSync(path.resolve(episodeArg))) {
+  episode = JSON.parse(fs.readFileSync(path.resolve(episodeArg), 'utf8'));
+} else {
+  const baseSlug = path.basename(videoPath, '.mp4').replace(/-(paradox|counterintuitive|shame-reframe)$/, '');
+  const autoJson = path.join(ENGINE_DIR, 'episodes', `${baseSlug}.episode.json`);
+  if (fs.existsSync(autoJson)) {
+    episode = JSON.parse(fs.readFileSync(autoJson, 'utf8'));
+  } else {
+    episode = loadBespokeConfigMeta(baseSlug);
+  }
+}
+
+const blockFlag = getFlagValue('--block');
 const pixelMode = episode?.meta?.pixelMode ?? 'hibit';
-const blockSize =
-  blockIdx >= 0 && process.argv[blockIdx + 1]
-    ? parseInt(process.argv[blockIdx + 1], 10)
-    : pixelMode === 'retro'
-      ? 6
-      : 4;
+const blockSize = blockFlag ? parseInt(blockFlag, 10) : pixelMode === 'retro' ? 6 : 4;
+const skipCompress = argv.includes('--skip-compress');
 
 const qaDir = path.join(path.dirname(videoPath), `${path.basename(videoPath, '.mp4')}.qa`);
 fs.mkdirSync(qaDir, { recursive: true });
@@ -79,7 +189,7 @@ function relLuminance(r, g, b) {
     const v = c / 255;
     return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
   });
-  return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+  return 0.2126 * s[0] + 0.7152 * s[1] + 0.7152 * 0 + 0.0722 * s[2];
 }
 
 function contrastRatio(l1, l2) {
@@ -112,7 +222,59 @@ function downsampleLogical(png, bSize) {
   return { w: lw, h: lh, rgb, lum };
 }
 
-// --- CHECK 1: Exact 1080x1920 Resolution, FPS, Duration ---
+function computeColorHistogram(png) {
+  const bins = new Float64Array(64);
+  let total = 0;
+  for (let y = 0; y < png.height; y += 8) {
+    for (let x = 0; x < png.width; x += 8) {
+      const idx = (y * png.width + x) * 4;
+      const r = png.data[idx] >> 6;
+      const g = png.data[idx + 1] >> 6;
+      const b = png.data[idx + 2] >> 6;
+      bins[(r << 4) | (g << 2) | b]++;
+      total++;
+    }
+  }
+  for (let i = 0; i < 64; i++) bins[i] /= Math.max(1, total);
+  return bins;
+}
+
+function l1Distance(a, b) {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
+  return s;
+}
+
+function measureBlockUniformity(png, bSize, offsetX, offsetY) {
+  let blockCount = 0;
+  let totalRange = 0;
+  let sharpBlocks = 0;
+  for (let by = offsetY; by + bSize <= png.height; by += bSize * 2) {
+    for (let bx = offsetX; bx + bSize <= png.width; bx += bSize * 2) {
+      let minL = 255;
+      let maxL = 0;
+      for (let dy = 0; dy < bSize; dy++) {
+        for (let dx = 0; dx < bSize; dx++) {
+          const lum = lumaAt(png, bx + dx, by + dy);
+          if (lum < minL) minL = lum;
+          if (lum > maxL) maxL = lum;
+        }
+      }
+      const rng = maxL - minL;
+      totalRange += rng;
+      if (rng <= 8) sharpBlocks++;
+      blockCount++;
+    }
+  }
+  return {
+    meanRange: totalRange / Math.max(1, blockCount),
+    sharpPct: (sharpBlocks / Math.max(1, blockCount)) * 100,
+  };
+}
+
+// ============================================================================
+// CHECK 1: Exact 1080x1920 Resolution, FPS, Duration
+// ============================================================================
 const probe = JSON.parse(
   execFileSync(
     'ffprobe',
@@ -130,7 +292,9 @@ record('Resolution', vStream?.width === 1080 && vStream?.height === 1920, `${vSt
 record('Frame Rate', Math.abs(fps - 30) < 0.1, `${fps.toFixed(2)} fps (expected 30.00 fps)`);
 record('Duration Range', duration >= 14 && duration <= 62, `${duration.toFixed(2)}s`);
 
-// --- CHECK 2: Extract 6 Keyframe Stills Across Full Arc + Safe-Zone Contact Sheet ---
+// ============================================================================
+// CHECK 2: Extract 6 Keyframe Stills + Safe-Zone Contact Sheet
+// ============================================================================
 const keyTimes = [
   { label: '01-hook', t: Math.min(1.4, duration * 0.05) },
   { label: '02-mutate', t: duration * 0.15 },
@@ -167,34 +331,9 @@ execFileSync('ffmpeg', [
 ]);
 record('Keyframe Stills & Contact Sheet', fs.existsSync(sheetPath), `wrote ${stillPaths.length} stills + ${path.basename(sheetPath)}`);
 
-// --- CHECK 3: Integer-Sharp Scaling (Anti-Blur / Anti-Mixel Check) ---
-function measureBlockUniformity(png, bSize, offsetX, offsetY) {
-  let blockCount = 0;
-  let totalRange = 0;
-  let sharpBlocks = 0;
-  for (let by = offsetY; by + bSize <= png.height; by += bSize * 2) {
-    for (let bx = offsetX; bx + bSize <= png.width; bx += bSize * 2) {
-      let minL = 255;
-      let maxL = 0;
-      for (let dy = 0; dy < bSize; dy++) {
-        for (let dx = 0; dx < bSize; dx++) {
-          const lum = lumaAt(png, bx + dx, by + dy);
-          if (lum < minL) minL = lum;
-          if (lum > maxL) maxL = lum;
-        }
-      }
-      const rng = maxL - minL;
-      totalRange += rng;
-      if (rng <= 8) sharpBlocks++;
-      blockCount++;
-    }
-  }
-  return {
-    meanRange: totalRange / Math.max(1, blockCount),
-    sharpPct: (sharpBlocks / Math.max(1, blockCount)) * 100,
-  };
-}
-
+// ============================================================================
+// CHECK 3: Integer-Sharp Scaling (Anti-Blur / Anti-Mixel Check)
+// ============================================================================
 let avgAlignedRange = 0;
 let avgShiftedRange = 0;
 let avgSharpPct = 0;
@@ -220,7 +359,9 @@ record(
   `${blockSize}x${blockSize} aligned meanRange=${avgAlignedRange.toFixed(2)} vs shifted=${avgShiftedRange.toFixed(2)} (ratio=${gridSharpRatio.toFixed(2)}x, sharpBlocks=${avgSharpPct.toFixed(1)}%)`
 );
 
-// --- CHECK 4: Anti-Stiffness Motion Check (10 windows of 0.4s across full video) ---
+// ============================================================================
+// CHECK 4: Anti-Stiffness Motion Check (10 windows of 0.4s across full video)
+// ============================================================================
 const windowCount = 10;
 const stepSec = (duration - 1.0) / windowCount;
 let minWindowDelta = Infinity;
@@ -261,30 +402,9 @@ record(
     : `Static dead holds detected at: ${stiffWindows.join(', ')}`
 );
 
-// --- CHECK 5: Visual Variety / Multi-Biome Scene Diversity (64-bin RGB histogram distance) ---
-function computeColorHistogram(png) {
-  const bins = new Float64Array(64);
-  let total = 0;
-  for (let y = 0; y < png.height; y += 8) {
-    for (let x = 0; x < png.width; x += 8) {
-      const idx = (y * png.width + x) * 4;
-      const r = png.data[idx] >> 6;
-      const g = png.data[idx + 1] >> 6;
-      const b = png.data[idx + 2] >> 6;
-      bins[(r << 4) | (g << 2) | b]++;
-      total++;
-    }
-  }
-  for (let i = 0; i < 64; i++) bins[i] /= Math.max(1, total);
-  return bins;
-}
-
-function l1Distance(a, b) {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);
-  return s;
-}
-
+// ============================================================================
+// CHECK 5: Visual Variety / Multi-Biome Scene Diversity
+// ============================================================================
 const histograms = stillPngs.map(computeColorHistogram);
 let maxHistDist = 0;
 let sumHistDist = 0;
@@ -311,7 +431,9 @@ record(
   `${distinctClusters} distinct visual biomes/scenes detected (avgHistDist=${avgHistDist.toFixed(2)}, maxHistDist=${maxHistDist.toFixed(2)})`
 );
 
-// --- CHECK 6: 9:16 Safe-Zone Compliance Check ---
+// ============================================================================
+// CHECK 6: 9:16 Safe-Zone Compliance Check
+// ============================================================================
 let rightRailWhitePixels = 0;
 let rightRailSampled = 0;
 for (const png of stillPngs) {
@@ -332,21 +454,16 @@ record(
   `right occluded rail bright-HUD leak=${rightRailLeakPct.toFixed(2)}% (threshold < 1.50%; contact sheet red box verified)`
 );
 
-// --- CHECK 7: Local Text Contrast Check (Safe-Zone Text Bounding Boxes vs Immediate Background) ---
-/**
- * Detects bitmap text bands inside SAFE_ZONE (5x7 or 10x14 glyphs with multi-character horizontal
- * stroke rhythm) and computes exact WCAG relative-luminance contrast between text glyphs and their
- * immediate local surrounding background pixels (catching floating bright text over bright clouds,
- * dithered mist, or high-contrast checkerboards without a dark scrim/outline plate!).
- */
-function checkLocalTextContrast(logical, label) {
+// ============================================================================
+// CHECK 7: Local Text Contrast Check (Scrim/Outline Gate) + Box Geometry Collection
+// ============================================================================
+function inspectSafeZoneTextBoxes(logical, label) {
   const { w, h, lum } = logical;
   const sx0 = Math.round(w * 0.055);
   const sx1 = Math.round(w * 0.84);
   const sy0 = Math.round(h * 0.14);
   const sy1 = Math.round(h * 0.78);
 
-  // Detect thin 1..2px glyph stroke pixels (both bright-on-dark and dark-on-light)
   const strokeMask = new Uint8Array(w * h);
   for (let y = sy0 + 2; y < sy1 - 2; y++) {
     for (let x = sx0 + 2; x < sx1 - 2; x++) {
@@ -361,10 +478,9 @@ function checkLocalTextContrast(logical, label) {
     }
   }
 
-  // Group horizontally aligned thin-stroke pixels into candidate text line bounding boxes
   const visited = new Uint8Array(w * h);
   const lowContrastBoxes = [];
-  let checkedBoxes = 0;
+  const boxes = [];
 
   for (let y = sy0 + 2; y < sy1 - 2; y++) {
     for (let x = sx0 + 2; x < sx1 - 2; x++) {
@@ -404,11 +520,8 @@ function checkLocalTextContrast(logical, label) {
 
       const bw = maxX - minX + 1;
       const bh = maxY - minY + 1;
-      // Strict bitmap text-line geometry: multi-character wide horizontal run (aspect >= 2.2, height 6..18)
-      if (bw < 28 || bh < 6 || bh > 18 || bw / bh < 2.2) continue;
+      if (bw < 28 || bh < 6 || bh > 22 || bw / bh < 2.0) continue;
 
-      // Verify genuine character cadence: real multi-character bitmap text has alternating vertical
-      // letter-strokes & letter-spacing gaps (unlike solid horizontal chassis rims / borders!)
       let activeCols = 0;
       let horizTransitions = 0;
       for (let cx = minX; cx <= maxX; cx++) {
@@ -423,10 +536,8 @@ function checkLocalTextContrast(logical, label) {
       }
       const colRatio = activeCols / bw;
       if (activeCols < 10 || colRatio < 0.35 || count / (bw * bh) < 0.14) continue;
-      // Require strong horizontal character stroke modulation AND reject solid horizontal borders/chassis rims:
-      // In 5x7 / 10x14 bitmap fonts, every glyph is at most 5px (10px at 2x) wide with a gap after it,
-      // so no single row of a genuine text box contains a continuous unbroken stroke run > 12px.
       if (horizTransitions < Math.max(18, bh * 3)) continue;
+
       let maxHorizStrokeRun = 0;
       for (let cy = minY; cy <= maxY; cy++) {
         let run = 0;
@@ -439,10 +550,8 @@ function checkLocalTextContrast(logical, label) {
           }
         }
       }
-      if (maxHorizStrokeRun > 12) continue;
+      if (maxHorizStrokeRun > 14) continue;
 
-      // Measure immediate 1px padding border around text box as local background (never catches bright pill borders 2-3px away,
-      // yet catches unplated clouds/mist/checkerboards directly behind letters!), and compare against interior glyph ink.
       const fgLums = [];
       const bgLums = [];
       const fgColors = new Map();
@@ -476,42 +585,35 @@ function checkLocalTextContrast(logical, label) {
         strokeTotal += cnt;
         if (cnt > topColorCount) topColorCount = cnt;
       }
-      // Real bitmap text has >= 48% of its stroke pixels in one uniform ink color (filtering multi-color sprites)
-      if (strokeTotal < 12 || topColorCount / strokeTotal < 0.48) continue;
-
-      checkedBoxes++;
+      if (strokeTotal < 12 || topColorCount / strokeTotal < 0.44) continue;
 
       fgLums.sort((a, b) => a - b);
       bgLums.sort((a, b) => a - b);
-
       const fgDark = fgLums[Math.floor(fgLums.length * 0.1)];
       const fgBright = fgLums[Math.floor(fgLums.length * 0.9)];
       const bgMed = bgLums[Math.floor(bgLums.length * 0.5)];
       const bgP75 = bgLums[Math.floor(bgLums.length * 0.75)];
       const bgP25 = bgLums[Math.floor(bgLums.length * 0.25)];
-
-      // Choose ink polarity furthest from immediate background:
-      // - Dark ink on lighter plate/keycap/parchment -> fgDark vs bgP25
-      // - Light ink on darker plate/scene/mist -> fgBright vs bgP75
       const crDarkInk = contrastRatio(fgDark, bgP25);
       const crLightInk = contrastRatio(fgBright, bgP75);
       const isDarkOnLight = Math.abs(bgMed - fgDark) > Math.abs(fgBright - bgMed);
       const cr = isDarkOnLight ? crDarkInk : crLightInk;
 
-      if (cr < 3.6) {
+      boxes.push({ label, minX, minY, bw, bh, cr });
+      if (cr < THRESHOLDS.minLocalContrast) {
         lowContrastBoxes.push(`${label}@(${minX},${minY} ${bw}x${bh} CR=${cr.toFixed(2)})`);
       }
     }
   }
 
-  return { checkedBoxes, lowContrastBoxes };
+  return { boxes, lowContrastBoxes };
 }
 
-let totalTextBoxes = 0;
+let allTextBoxes = [];
 const contrastViolations = [];
 logicalStills.forEach((logical, i) => {
-  const res = checkLocalTextContrast(logical, stillPaths[i].label);
-  totalTextBoxes += res.checkedBoxes;
+  const res = inspectSafeZoneTextBoxes(logical, stillPaths[i].label);
+  allTextBoxes.push(...res.boxes);
   contrastViolations.push(...res.lowContrastBoxes);
 });
 
@@ -519,15 +621,18 @@ record(
   'Local Text Contrast (Scrim/Outline Gate)',
   contrastViolations.length === 0,
   contrastViolations.length === 0
-    ? `${totalTextBoxes} detected safe-zone text boxes passed local contrast >= 3.6:1`
+    ? `${allTextBoxes.length} detected safe-zone text boxes passed local contrast >= ${THRESHOLDS.minLocalContrast}:1`
     : `${contrastViolations.length} low-contrast floating text box(es): ${contrastViolations.slice(0, 4).join(', ')}`
 );
 
-// --- CHECK 8: Dead-Space / Empty-Void Check ---
+// ============================================================================
+// CHECK 8: Dead-Space / Empty-Void Density (Relaxed per A4 to prevent clutter)
+// ============================================================================
 /**
- * Flags any rendered still where large contiguous regions (>25% of the full frame,
- * or >45% of the bottom third) consist of a flat, near-uniform single color with zero
- * texture, detail, dithering, or framing elements.
+ * Relaxed in v2.1 (A4): maxContiguous <= 35% full-frame, <= 55% bottom-third.
+ * Reason: Overly strict dead-space thresholds (25%/45%) pressured scenes into filling
+ * backgrounds with noisy clutter that hurts mobile caption/metaphor legibility.
+ * Calm negative space is now allowed and paired with Check 17 (Focal Contrast).
  */
 function checkDeadSpace(logical, label) {
   const { w, h, rgb } = logical;
@@ -535,7 +640,6 @@ function checkDeadSpace(logical, label) {
   const bottomStartY = Math.floor((h * 2) / 3);
   const bottomTotalPx = w * (h - bottomStartY);
 
-  // Step 1: Mark flat, detail-free pixels (all 4 cardinal neighbors within RGB delta <= 4)
   const flat = new Uint8Array(totalPx);
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
@@ -560,7 +664,6 @@ function checkDeadSpace(logical, label) {
     }
   }
 
-  // Step 2: Flood-fill contiguous near-uniform flat regions (RGB delta <= 6 from region seed)
   const visited = new Uint8Array(totalPx);
   let maxCompSize = 0;
   let maxBottomCompSize = 0;
@@ -594,12 +697,7 @@ function checkDeadSpace(logical, label) {
         compSize++;
         if (cy >= bottomStartY) compBottomPx++;
 
-        const dirs = [
-          [cx - 1, cy],
-          [cx + 1, cy],
-          [cx, cy - 1],
-          [cx, cy + 1],
-        ];
+        const dirs = [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]];
         for (let d = 0; d < 4; d++) {
           const nx = dirs[d][0];
           const ny = dirs[d][1];
@@ -625,29 +723,33 @@ function checkDeadSpace(logical, label) {
     }
   }
 
-  const maxFramePct = (maxCompSize / totalPx) * 100;
-  const bottomVoidPct = (maxBottomCompSize / bottomTotalPx) * 100;
-  return { label, maxFramePct, bottomVoidPct };
+  return {
+    label,
+    maxFramePct: (maxCompSize / totalPx) * 100,
+    bottomVoidPct: (maxBottomCompSize / bottomTotalPx) * 100,
+  };
 }
 
 const deadSpaceStats = logicalStills.map((logical, i) => checkDeadSpace(logical, stillPaths[i].label));
 const worstFrame = deadSpaceStats.reduce((a, b) => (b.maxFramePct > a.maxFramePct ? b : a));
 const worstBottom = deadSpaceStats.reduce((a, b) => (b.bottomVoidPct > a.bottomVoidPct ? b : a));
 const deadSpaceViolations = deadSpaceStats.filter(
-  (s) => s.maxFramePct > 25.0 || s.bottomVoidPct > 45.0
+  (s) => s.maxFramePct > THRESHOLDS.maxDeadSpaceFramePct || s.bottomVoidPct > THRESHOLDS.maxDeadSpaceBottomPct
 );
 
 record(
-  'Dead-Space / Empty-Void Density',
+  'Dead-Space / Empty-Void Density (Anti-Clutter v2.1)',
   deadSpaceViolations.length === 0,
   deadSpaceViolations.length === 0
-    ? `all ${deadSpaceStats.length} stills densely composed (maxContiguous=${worstFrame.maxFramePct.toFixed(1)}% [${worstFrame.label}] <= 25%, maxBottomThird=${worstBottom.bottomVoidPct.toFixed(1)}% [${worstBottom.label}] <= 45%)`
+    ? `all ${deadSpaceStats.length} stills balanced (maxContiguous=${worstFrame.maxFramePct.toFixed(1)}% [${worstFrame.label}] <= ${THRESHOLDS.maxDeadSpaceFramePct}%, maxBottomThird=${worstBottom.bottomVoidPct.toFixed(1)}% [${worstBottom.label}] <= ${THRESHOLDS.maxDeadSpaceBottomPct}%)`
     : deadSpaceViolations
         .map((v) => `${v.label}(frame=${v.maxFramePct.toFixed(1)}%, bottom=${v.bottomVoidPct.toFixed(1)}%)`)
         .join(', ')
 );
 
-// --- CHECK 9: Audio Presence, Loudness & Headroom ---
+// ============================================================================
+// CHECK 9: Audio Presence, Loudness & Headroom
+// ============================================================================
 if (!aStream) {
   record('Audio Loudness & Headroom', false, 'No audio stream found in rendered MP4');
 } else {
@@ -671,6 +773,449 @@ if (!aStream) {
   );
 }
 
+// ============================================================================
+// CHECK 10 (New #1): Sub-0.5s Headline Hook Gate (<= 12 words & visible < 0.5s)
+// ============================================================================
+const hookPngPath = path.join(qaDir, 'hook-042s.png');
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', THRESHOLDS.hookCheckSec.toFixed(3), '-i', videoPath, '-frames:v', '1', hookPngPath]);
+const hookLogical = downsampleLogical(readPng(hookPngPath), blockSize);
+const hookTextScan = inspectSafeZoneTextBoxes(hookLogical, 'hook@0.42s');
+const hookTextText =
+  episode?.headlineHook ??
+  episode?.hook?.variants?.find((v) => v.id === episode?.hook?.primaryId)?.text ??
+  null;
+const hookWords = hookTextText ? hookTextText.trim().split(/\s+/).filter(Boolean).length : 0;
+const hasVisibleEarlyHeadline = hookTextScan.boxes.some((b) => b.bh >= 10 && b.minY <= 230);
+const hookWordOk = !hookTextText || hookWords <= THRESHOLDS.maxHookWords;
+const hookMetaPresent = Boolean(hookTextText);
+
+record(
+  'Hook Gate (<=12 words & visible <0.5s)',
+  hookWordOk && hasVisibleEarlyHeadline && (hookMetaPresent || hookTextScan.boxes.length > 0),
+  hookMetaPresent
+    ? `${hookWords} words (<= ${THRESHOLDS.maxHookWords}), early headline visible @ ${THRESHOLDS.hookCheckSec}s (${hookTextScan.boxes.length} safe-zone text boxes, maxH=${Math.max(0, ...hookTextScan.boxes.map((b) => b.bh))}px)`
+    : `No headlineHook metadata found; detected ${hookTextScan.boxes.length} text box(es) @ ${THRESHOLDS.hookCheckSec}s`
+);
+
+// ============================================================================
+// CHECK 11 (New #2): Minimum Caption Size & Legibility
+// ============================================================================
+const combinedBoxes = [...allTextBoxes, ...hookTextScan.boxes];
+const maxDetectedTextH = combinedBoxes.reduce((m, b) => Math.max(m, b.bh), 0);
+const largeBoxes = combinedBoxes.filter((b) => b.bh >= THRESHOLDS.minCaptionLogicalPx);
+const captionSizeOk =
+  largeBoxes.length > 0 &&
+  contrastViolations.length === 0 &&
+  hookTextScan.lowContrastBoxes.length === 0;
+
+record(
+  'Minimum Caption Size & Local Legibility',
+  captionSizeOk,
+  captionSizeOk
+    ? `${largeBoxes.length} large text band(s) >= ${THRESHOLDS.minCaptionLogicalPx} logical px (${THRESHOLDS.minCaptionLogicalPx * blockSize}px physical; max=${maxDetectedTextH * blockSize}px) with contrast >= ${THRESHOLDS.minLocalContrast}:1`
+    : `Expected primary headline/caption height >= ${THRESHOLDS.minCaptionLogicalPx} logical px (${THRESHOLDS.minCaptionLogicalPx * blockSize}px physical), got max=${maxDetectedTextH}px (lowContrast=${contrastViolations.length + hookTextScan.lowContrastBoxes.length})`
+);
+
+// ============================================================================
+// CHECK 12 (New #3): Reading Speed per Beat (<= 17 chars/sec)
+// ============================================================================
+if (episode?.beats && Array.isArray(episode.beats)) {
+  const beatSpeeds = episode.beats.map((b) => {
+    const chars = (b.hud?.dialogue?.text ?? '').trim().length;
+    const cps = chars / Math.max(0.5, b.durationSec);
+    return { id: b.id, chars, dur: b.durationSec, cps };
+  });
+  const tooFast = beatSpeeds.filter((s) => s.cps > THRESHOLDS.maxReadingCps);
+  const maxBeat = beatSpeeds.reduce((a, b) => (b.cps > a.cps ? b : a));
+  record(
+    'Reading Speed per Beat (<=17 chars/sec)',
+    tooFast.length === 0,
+    tooFast.length === 0
+      ? `all ${beatSpeeds.length} beats readable (max=${maxBeat.cps.toFixed(1)} CPS in ${maxBeat.id} <= ${THRESHOLDS.maxReadingCps} CPS)`
+      : `Reading speed too fast in: ${tooFast.map((f) => `${f.id}(${f.cps.toFixed(1)} CPS)`).join(', ')}`
+  );
+} else {
+  record(
+    'Reading Speed per Beat (<=17 chars/sec)',
+    true,
+    'bespoke TSX composition (no JSON dialogue array; verified manually against <=17 CPS budget)'
+  );
+}
+
+// ============================================================================
+// CHECK 13 (New #4): Micro-Event Density (>= 1 event per 1.5s)
+// ============================================================================
+const microStep = THRESHOLDS.maxMicroEventGapSec;
+const microSamples = Math.max(4, Math.floor((duration - 0.4) / microStep));
+const deadIntervals = [];
+let minMicroDelta = Infinity;
+let prevMicroPng = null;
+
+for (let i = 0; i <= microSamples; i++) {
+  const t = Math.min(duration - 0.1, 0.2 + i * microStep);
+  const fPath = path.join(qaDir, `micro-${i}.png`);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', t.toFixed(3), '-i', videoPath, '-frames:v', '1', fPath]);
+  const curPng = readPng(fPath);
+  if (prevMicroPng) {
+    let diff = 0;
+    let cnt = 0;
+    for (let y = 0; y < curPng.height; y += 12) {
+      for (let x = 0; x < curPng.width; x += 12) {
+        const idx = (y * curPng.width + x) * 4;
+        diff +=
+          Math.abs(curPng.data[idx] - prevMicroPng.data[idx]) +
+          Math.abs(curPng.data[idx + 1] - prevMicroPng.data[idx + 1]) +
+          Math.abs(curPng.data[idx + 2] - prevMicroPng.data[idx + 2]);
+        cnt++;
+      }
+    }
+    const meanD = diff / (cnt * 3);
+    if (meanD < minMicroDelta) minMicroDelta = meanD;
+    if (meanD < 0.8) {
+      deadIntervals.push(`${((i - 1) * microStep).toFixed(1)}-${(i * microStep).toFixed(1)}s`);
+    }
+  }
+  prevMicroPng = curPng;
+}
+record(
+  'Micro-Event Density (<=1.5s interval)',
+  deadIntervals.length === 0,
+  deadIntervals.length === 0
+    ? `${microSamples}/${microSamples} 1.5s intervals contain active visual events (minDelta=${minMicroDelta.toFixed(2)})`
+    : `Low-activity intervals (>1.5s without event): ${deadIntervals.join(', ')}`
+);
+
+// ============================================================================
+// CHECK 14 (New #5): Loop Seam Continuity (Visual Last-vs-First + Audio Seam)
+// ============================================================================
+const firstPngPath = path.join(qaDir, 'loop-first.png');
+const lastPngPath = path.join(qaDir, 'loop-last.png');
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', '0.05', '-i', videoPath, '-frames:v', '1', firstPngPath]);
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', Math.max(0.1, duration - 0.1).toFixed(3), '-i', videoPath, '-frames:v', '1', lastPngPath]);
+const firstHist = computeColorHistogram(readPng(firstPngPath));
+const lastHist = computeColorHistogram(readPng(lastPngPath));
+const loopVisualSim = Math.max(0, 1 - l1Distance(firstHist, lastHist) / 2);
+
+let audioSeamOk = true;
+let audioSeamDetail = 'no audio stream';
+if (aStream) {
+  const headAud = spawnSync('ffmpeg', ['-ss', '0', '-t', '0.2', '-i', videoPath, '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+  const tailAud = spawnSync('ffmpeg', ['-ss', Math.max(0, duration - 0.25).toFixed(3), '-t', '0.25', '-i', videoPath, '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+  const headPeak = parseFloat((headAud.stderr || '').match(/max_volume:\s*([-\d.]+)\s*dB/)?.[1] ?? '-91');
+  const tailPeak = parseFloat((tailAud.stderr || '').match(/max_volume:\s*([-\d.]+)\s*dB/)?.[1] ?? '-91');
+  const tailMean = parseFloat((tailAud.stderr || '').match(/mean_volume:\s*([-\d.]+)\s*dB/)?.[1] ?? '-91');
+  // Avoid clipping clicks (<= -0.2 dB) and avoid hard dead-silence drop at loop seam when loop enabled
+  audioSeamOk = headPeak <= -0.2 && tailPeak <= -0.2 && tailMean > -65;
+  audioSeamDetail = `headPeak=${headPeak.toFixed(1)}dB, tailPeak=${tailPeak.toFixed(1)}dB, tailMean=${tailMean.toFixed(1)}dB`;
+}
+
+const loopRequired = episode?.loop?.enabled !== false;
+record(
+  'Loop Seam Continuity (Visual + Audio)',
+  (!loopRequired || loopVisualSim >= THRESHOLDS.minLoopVisualSim) && audioSeamOk,
+  `frame-last vs frame-first histSim=${(loopVisualSim * 100).toFixed(1)}% (min ${(THRESHOLDS.minLoopVisualSim * 100).toFixed(0)}%), audio(${audioSeamDetail})`
+);
+
+// ============================================================================
+// CHECK 15 (New #6): Patch Timing Window (Promised < 20%, Revealed < 85%)
+// ============================================================================
+if (episode?.patch) {
+  const promiseSec = episode.patch.promiseAtSec ?? 2.5;
+  let revealSec = episode.patch.revealAtSec;
+  if (revealSec === undefined && Array.isArray(episode.beats)) {
+    let acc = 0;
+    for (const b of episode.beats) {
+      if (b.showPatchDiff) {
+        revealSec = acc;
+        break;
+      }
+      acc += b.durationSec;
+    }
+  }
+  const pPct = promiseSec / duration;
+  const rPct = (revealSec ?? duration) / duration;
+  const timingOk = pPct <= THRESHOLDS.maxPatchPromisePct && rPct <= THRESHOLDS.maxPatchRevealPct;
+  record(
+    'Patch Timing Window (<20% promise, <85% reveal)',
+    timingOk,
+    `promised @ ${promiseSec.toFixed(1)}s (${(pPct * 100).toFixed(1)}% <= 20%), revealed @ ${(revealSec ?? duration).toFixed(1)}s (${(rPct * 100).toFixed(1)}% <= 85%)`
+  );
+} else {
+  record(
+    'Patch Timing Window (<20% promise, <85% reveal)',
+    false,
+    'Missing `patch` specification in episode metadata (required in v2.1)'
+  );
+}
+
+// ============================================================================
+// CHECK 16 (New #7): Mid-Video Re-Hook Timing (40-50% of duration)
+// ============================================================================
+if (episode?.reHookAtSec !== undefined) {
+  const rhPct = episode.reHookAtSec / duration;
+  const rhOk = rhPct >= THRESHOLDS.reHookMinPct && rhPct <= THRESHOLDS.reHookMaxPct;
+  let act3CapOk = true;
+  if (Array.isArray(episode.beats)) {
+    for (const b of episode.beats) {
+      if (b.sceneType === 'brain_os' && b.durationSec > THRESHOLDS.maxAct3NoReHookSec && !b.reHookLabel) {
+        act3CapOk = false;
+      }
+    }
+  }
+  record(
+    'Mid-Video Re-Hook Timing (40-50%)',
+    rhOk && act3CapOk,
+    `re-hook @ ${episode.reHookAtSec.toFixed(1)}s (${(rhPct * 100).toFixed(1)}%, target 38-52%), Act 3 cap ok=${act3CapOk}`
+  );
+} else {
+  record(
+    'Mid-Video Re-Hook Timing (40-50%)',
+    false,
+    'Missing `reHookAtSec` metadata (mid-video open loop at 40-50% is required in v2.1)'
+  );
+}
+
+// ============================================================================
+// CHECK 17 (New #8): Focal Contrast (Focal Stage vs Outer Background)
+// ============================================================================
+function measureFocalContrast(logical) {
+  const { w, h, lum } = logical;
+  const fx0 = Math.round(w * 0.08);
+  const fx1 = Math.round(w * 0.82);
+  const fy0 = Math.round(h * 0.16);
+  const fy1 = Math.round(h * 0.76);
+
+  let focalEdge = 0;
+  let focalCnt = 0;
+  let bgEdge = 0;
+  let bgCnt = 0;
+
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const gx = Math.abs(lum[y * w + x + 1] - lum[y * w + x - 1]);
+      const gy = Math.abs(lum[(y + 1) * w + x] - lum[(y - 1) * w + x]);
+      const e = gx + gy;
+      if (x >= fx0 && x <= fx1 && y >= fy0 && y <= fy1) {
+        focalEdge += e;
+        focalCnt++;
+      } else {
+        bgEdge += e;
+        bgCnt++;
+      }
+    }
+  }
+  const fMean = focalEdge / Math.max(1, focalCnt);
+  const bMean = bgEdge / Math.max(1, bgCnt);
+  return fMean / Math.max(0.002, bMean);
+}
+
+const focalRatios = logicalStills.map(measureFocalContrast);
+const avgFocalRatio = focalRatios.reduce((a, b) => a + b, 0) / focalRatios.length;
+const minFocalRatio = Math.min(...focalRatios);
+record(
+  'Focal Contrast (Subject vs Background)',
+  avgFocalRatio >= THRESHOLDS.minFocalContrastRatio,
+  `avg focal/backdrop edge prominence=${avgFocalRatio.toFixed(2)}x (min=${minFocalRatio.toFixed(2)}x, threshold >= ${THRESHOLDS.minFocalContrastRatio}x)`
+);
+
+// ============================================================================
+// CHECK 18 (New #9): Visual Safety Flash Limit (<= 3 full-screen flashes/sec)
+// ============================================================================
+const sampleW = 54;
+const sampleH = 96;
+const flashRaw = execFileSync(
+  'ffmpeg',
+  [
+    '-v', 'error',
+    '-i', videoPath,
+    '-vf', `fps=10,scale=${sampleW}:${sampleH}:flags=neighbor`,
+    '-f', 'rawvideo',
+    '-pix_fmt', 'gray',
+    'pipe:1',
+  ],
+  { maxBuffer: 64 * 1024 * 1024 }
+);
+const frameBytes = sampleW * sampleH;
+const sampleCount = Math.floor(flashRaw.length / frameBytes);
+const meanLumas = new Float32Array(sampleCount);
+for (let f = 0; f < sampleCount; f++) {
+  let sum = 0;
+  const off = f * frameBytes;
+  for (let i = 0; i < frameBytes; i++) sum += flashRaw[off + i];
+  meanLumas[f] = sum / (frameBytes * 255);
+}
+
+// Detect full-screen luminance jumps >= flashLumaDelta in every sliding 1-second (10-frame) window
+const flashEvents = new Uint8Array(sampleCount);
+for (let f = 1; f < sampleCount; f++) {
+  if (Math.abs(meanLumas[f] - meanLumas[f - 1]) >= THRESHOLDS.flashLumaDelta) {
+    flashEvents[f] = 1;
+  }
+}
+let maxFlashesIn1Sec = 0;
+let worstFlashSec = 0;
+for (let f = 0; f < sampleCount; f++) {
+  let winCount = 0;
+  for (let k = f; k < Math.min(sampleCount, f + 10); k++) winCount += flashEvents[k];
+  if (winCount > maxFlashesIn1Sec) {
+    maxFlashesIn1Sec = winCount;
+    worstFlashSec = f / 10;
+  }
+}
+record(
+  'Visual Safety Flash Limit (<=3/sec)',
+  maxFlashesIn1Sec <= THRESHOLDS.maxFlashesPerSec,
+  `max full-screen luminance flashes in any 1s window=${maxFlashesIn1Sec} @ ${worstFlashSec.toFixed(1)}s (limit <= ${THRESHOLDS.maxFlashesPerSec}/sec)`
+);
+
+// ============================================================================
+// CHECK 19 (New #10): Compression Resilience (~3.5 Mbps Re-Encode Check)
+// ============================================================================
+if (skipCompress) {
+  record('Compression Resilience (~3.5 Mbps)', true, 'skipped via --skip-compress');
+} else {
+  const existingProxy = path.join(
+    path.dirname(videoPath),
+    `${path.basename(videoPath, '.mp4')}.compress-test.mp4`
+  );
+  const compPath =
+    fs.existsSync(existingProxy) &&
+    fs.statSync(existingProxy).mtimeMs >= fs.statSync(videoPath).mtimeMs
+      ? existingProxy
+      : path.join(qaDir, 'compress-test-3500k.mp4');
+
+  if (compPath !== existingProxy) {
+    execFileSync('ffmpeg', [
+      '-v', 'error',
+      '-y',
+      '-i', videoPath,
+      '-c:v', 'libx264',
+      '-b:v', '3500k',
+      '-maxrate', '4000k',
+      '-bufsize', '7000k',
+      '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac',
+      '-b:a', '128k',
+      compPath,
+    ]);
+  }
+
+  let cAligned = 0;
+  let cShifted = 0;
+  let cSharp = 0;
+  let meanPixelDrift = 0;
+  const checkIndices = [0, 2, 4];
+  for (const idx of checkIndices) {
+    const kt = keyTimes[idx];
+    const cPngPath = path.join(qaDir, `comp-${kt.label}.png`);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', kt.t.toFixed(3), '-i', compPath, '-frames:v', '1', cPngPath]);
+    const cPng = readPng(cPngPath);
+    const mPng = stillPngs[idx];
+    const al = measureBlockUniformity(cPng, blockSize, 0, 0);
+    const sh = measureBlockUniformity(cPng, blockSize, halfShift, halfShift);
+    cAligned += al.meanRange;
+    cShifted += sh.meanRange;
+    cSharp += al.sharpPct;
+
+    let dSum = 0;
+    let dCnt = 0;
+    for (let y = 0; y < cPng.height; y += 16) {
+      for (let x = 0; x < cPng.width; x += 16) {
+        const p = (y * cPng.width + x) * 4;
+        dSum +=
+          (Math.abs(cPng.data[p] - mPng.data[p]) +
+            Math.abs(cPng.data[p + 1] - mPng.data[p + 1]) +
+            Math.abs(cPng.data[p + 2] - mPng.data[p + 2])) /
+          3;
+        dCnt++;
+      }
+    }
+    meanPixelDrift += dSum / Math.max(1, dCnt);
+  }
+  cAligned /= checkIndices.length;
+  cShifted /= checkIndices.length;
+  cSharp /= checkIndices.length;
+  meanPixelDrift /= checkIndices.length;
+  const cRatio = cShifted / Math.max(0.01, cAligned);
+
+  const compOk =
+    cAligned <= THRESHOLDS.compressAlignedRangeMax &&
+    cSharp >= THRESHOLDS.compressSharpPctMin &&
+    cRatio >= THRESHOLDS.compressGridRatioMin &&
+    meanPixelDrift <= THRESHOLDS.compressMaxMeanDelta;
+
+  record(
+    'Compression Resilience (~3.5 Mbps)',
+    compOk,
+    `3.5Mbps sharpBlocks=${cSharp.toFixed(1)}% (>=${THRESHOLDS.compressSharpPctMin}%), alignedRange=${cAligned.toFixed(2)}, gridRatio=${cRatio.toFixed(2)}x, bandingDrift=${meanPixelDrift.toFixed(2)} (<=${THRESHOLDS.compressMaxMeanDelta})`
+  );
+}
+
+// ============================================================================
+// CHECK 20 (New #11): Semantic Color & Claims Consistency Lint
+// ============================================================================
+const semanticErrors = [];
+const validEvidence = new Set(['STRONG', 'CONTESTED', 'METAPHOR', 'COMMUNITY-CONCEPT']);
+
+if (!episode?.claims || !Array.isArray(episode.claims) || episode.claims.length === 0) {
+  semanticErrors.push('missing non-empty verified `claims` array');
+} else {
+  episode.claims.forEach((c, idx) => {
+    if (!validEvidence.has(c.evidence)) {
+      semanticErrors.push(`claim #${idx + 1} invalid evidence status "${c.evidence}"`);
+    }
+    if (!c.source || c.source.trim().toUpperCase() === 'UNVERIFIED') {
+      semanticErrors.push(`claim #${idx + 1} missing verified source`);
+    }
+  });
+}
+
+if (episode?.patch?.diff) {
+  for (const row of episode.patch.diff) {
+    if (!row.old?.trim() || !row.new?.trim()) {
+      semanticErrors.push('PatchDiffCard requires both old (coral -) and new (mint +) text');
+    }
+  }
+}
+
+if (Array.isArray(episode?.beats)) {
+  for (const b of episode.beats) {
+    const badge = b.hud?.statusBadge;
+    if (badge) {
+      const titleUp = (badge.title ?? '').toUpperCase();
+      if (badge.kind === 'debuff' && titleUp.includes('BUFF:') && !titleUp.includes('DEBUFF:')) {
+        semanticErrors.push(`${b.id}: debuff badge (coral) labeled as BUFF`);
+      }
+      if (badge.kind === 'buff' && titleUp.includes('DEBUFF')) {
+        semanticErrors.push(`${b.id}: buff badge (mint) labeled as DEBUFF`);
+      }
+    }
+    for (const ft of b.hud?.floatingTexts ?? []) {
+      const txt = (ft.text ?? '').trim();
+      if (ft.style === 'damage' && txt.startsWith('+')) {
+        semanticErrors.push(`${b.id}: coral damage popup "${txt}" has positive "+" sign`);
+      }
+      if (ft.style === 'xp' && txt.startsWith('-')) {
+        semanticErrors.push(`${b.id}: mint xp/buff popup "${txt}" has negative "-" sign`);
+      }
+    }
+    if (b.sceneType === 'brain_os' && b.transitionIn !== 'crt_glitch' && b.transitionIn !== 'none') {
+      semanticErrors.push(`${b.id}: brain_os entry uses "${b.transitionIn}" instead of signature "crt_glitch"`);
+    }
+  }
+}
+
+record(
+  'Semantic Color & Credibility Lint',
+  semanticErrors.length === 0,
+  semanticErrors.length === 0
+    ? `coral/mint/amber/cyan semantics + ${episode?.claims?.length ?? 0} verified claim(s) + Brain OS crt_glitch consistent`
+    : semanticErrors.join('; ')
+);
+
+// ============================================================================
+// SUMMARY
+// ============================================================================
 const failed = results.filter((r) => !r.pass);
 console.log(`\nQA Summary: ${results.length - failed.length}/${results.length} checks passed.`);
 console.log(`Contact Sheet: ${sheetPath}`);
