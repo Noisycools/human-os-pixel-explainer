@@ -28,7 +28,7 @@ description: Produce studio-grade, non-repetitive 9:16 vertical 16-bit/hi-bit pi
 ## Progressive Disclosure References
 - `references/human-os-story-formula.md` — v2.1 retention formula (0.5s headline hooks, 3 hook variants, progress bar, 40–50% re-hook, 17 CPS reading cap, 60s If-Then PatchDiffCard, ChoiceGridPredict CTA, seamless loop).
 - `references/science-claims-register.md` — Verified evidence statuses (`STRONG`, `CONTESTED`, `METAPHOR`, `COMMUNITY-CONCEPT`), primary sources, and safe non-diagnostic framing.
-- `references/series-bible.md` — Protagonist (`PROTAGONIST_NAME` + red scarf), Patch Notes numbering, recurring bestiary, 1s sound logo, and Standard vs. Flagship tier cadence.
+- `references/series-bible.md` — Protagonist (`BIT` + red scarf), Patch Notes numbering, recurring bestiary, 1s sound logo, and Standard vs. Flagship tier cadence.
 - `references/pixel-craft-guide.md` — Integer grid purity, large karaoke typography (`16–18` chars/line), focal contrast, compression resilience (`--hq`, `--compress-test`, draft upload test), and `<= 3` flashes/sec visual safety.
 - `references/postmortem.md` — How to read retention graphs, log runs in `analytics/episode-log.csv`, and iterate the story formula on completion & rewatch rate.
 - `references/topic-backlog.md` — 30 psychology/productivity topics with 3 hook variants, evidence status, and Brain OS metaphors.

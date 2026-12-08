@@ -6,8 +6,7 @@ Consistent brand recognition multiplies completion rate and repeat viewership: v
 
 ## 1. Protagonist Identity
 
-- **Name:** `PROTAGONIST_NAME`
-  > **TODO (Repo Owner):** Choose and lock the canonical protagonist name to replace `PROTAGONIST_NAME` across scripts, dialogue nameplates, and channel bio (e.g., `KAI`, `PIP`, `NORA`, `BIT`, or `JUNO`).
+- **Name:** **`BIT`** (canonical Human OS protagonist across scripts, dialogue nameplates, and channel bio)
 - **Visual Signature (Non-Negotiable Across All Episodes):**
   - **Signature Red Scarf:** Always present (`pal.dangerMid` / `pal.dangerBright` collar + draped or trailing tail). Drapes vertically at rest indoors; trails horizontally with 2-frame follow-through lag only during active movement or outdoor wind.
   - **Oversized Indie-RPG Hoodie + Round Headphones + Cowlick Tuft:** Instant 16-bit silhouette recognizable even at thumbnail scale.
