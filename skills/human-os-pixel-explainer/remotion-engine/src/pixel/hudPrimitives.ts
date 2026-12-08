@@ -6,10 +6,10 @@ import {
   StatBarSpec,
   StatusBadgeSpec,
 } from '../schema/episodeSchema';
-import { HumanOsPalette } from './palettes';
-import { PixelBuf, clamp, hash2, lerp } from './pixelCore';
-import { drawNineSliceBox, drawPixelIcon, PixelIconId } from './nineSlice';
-import { drawBitmapText, measureText, wrapBitmapText } from './bitmapFont';
+import { PixelPalette } from '../core/palettes';
+import { PixelBuf, clamp, hash2, lerp } from '../core/pixelCore';
+import { drawNineSliceBox, drawPixelIcon, PixelIconId } from '../core/nineSlice';
+import { drawBitmapText, measureText, wrapBitmapText } from '../core/bitmapFont';
 import { drawProtagonistPortrait } from './protagonist';
 
 /**
@@ -17,7 +17,7 @@ import { drawProtagonistPortrait } from './protagonist';
  */
 export function drawStatBar(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   spec: StatBarSpec,
   x: number,
   y: number,
@@ -60,10 +60,10 @@ export function drawStatBar(
 
   // Icon + Label + Numeric Readout
   const colorMap: Record<StatBarSpec['color'], { main: number; light: number; icon: PixelIconId }> = {
-    hp: { main: pal.debuffBright, light: pal.debuffLight, icon: 'hp' },
-    stamina: { main: pal.lampMid, light: pal.lampCore, icon: 'stamina' },
+    hp: { main: pal.dangerBright, light: pal.dangerLight, icon: 'hp' },
+    stamina: { main: pal.accentMid, light: pal.accentCore, icon: 'stamina' },
     focus: { main: pal.cyanBright, light: pal.cyanCore, icon: 'focus' },
-    dopamine: { main: pal.buffBright, light: pal.buffLight, icon: 'dopamine' },
+    dopamine: { main: pal.successBright, light: pal.successLight, icon: 'dopamine' },
   };
   const cfg = colorMap[spec.color];
 
@@ -72,7 +72,7 @@ export function drawStatBar(
     shadowColor: pal.void,
   });
   const pctStr = `${Math.round(currentVal)}%`;
-  drawBitmapText(buf, ix + iw - 6, iy + 4, pctStr, currentVal <= 25 ? pal.debuffLight : cfg.light, {
+  drawBitmapText(buf, ix + iw - 6, iy + 4, pctStr, currentVal <= 25 ? pal.dangerLight : cfg.light, {
     align: 'right',
     shadowColor: pal.void,
   });
@@ -92,7 +92,7 @@ export function drawStatBar(
 
   // Current value fill
   const fillW = Math.round(((trackW - 2) * clamp(currentVal, 0, 100)) / 100);
-  const fillCol = currentVal <= 22 && spec.to < spec.from ? pal.debuffBright : cfg.main;
+  const fillCol = currentVal <= 22 && spec.to < spec.from ? pal.dangerBright : cfg.main;
   if (fillW > 0) {
     buf.rect(trackX + 1, trackY + 1, fillW, trackH - 2, fillCol);
     buf.rect(trackX + 1, trackY + 1, fillW, 1, cfg.light);
@@ -119,7 +119,7 @@ export function drawStatBar(
  */
 export function drawStatusBadge(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   spec: StatusBadgeSpec,
   x: number,
   y: number,
@@ -140,19 +140,19 @@ export function drawStatusBadge(
   const ih = 28;
 
   drawNineSliceBox(buf, ix, iy, iw, ih, pal, {
-    bg: isDebuff ? pal.debuffDark : pal.buffDark,
-    border: isDebuff ? pal.debuffBright : pal.buffBright,
-    highlight: isDebuff ? pal.debuffLight : pal.buffLight,
+    bg: isDebuff ? pal.dangerDark : pal.successDark,
+    border: isDebuff ? pal.dangerBright : pal.successBright,
+    highlight: isDebuff ? pal.dangerLight : pal.successLight,
   });
 
-  // Pulsing status icon
+  // Pulsing status icon (redundant shape: tri_down for debuff, tri_up for buff)
   const iconBob = Math.floor(localFrame / 10) % 2;
   drawPixelIcon(
     buf,
     ix + 7,
     iy + 7 + iconBob,
-    isDebuff ? 'debuff' : 'buff',
-    isDebuff ? pal.debuffBright : pal.buffBright,
+    isDebuff ? 'tri_down' : 'tri_up',
+    isDebuff ? pal.dangerBright : pal.successBright,
     pal.textWhite,
     pal.void,
     2
@@ -167,7 +167,7 @@ export function drawStatusBadge(
     ix + 25,
     iy + 16,
     spec.subtitle,
-    isDebuff ? pal.debuffLight : pal.buffLight,
+    isDebuff ? pal.dangerLight : pal.successLight,
     { shadowColor: pal.void }
   );
 }
@@ -177,7 +177,7 @@ export function drawStatusBadge(
  */
 export function drawQuestCard(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   spec: QuestCardSpec,
   x: number,
   y: number,
@@ -192,13 +192,13 @@ export function drawQuestCard(
 
   drawNineSliceBox(buf, ix, iy, iw, ih, pal, {
     bg: pal.panelBg,
-    border: pal.lampMid,
-    highlight: pal.lampCore,
-    accentTopBar: pal.lampDeep,
+    border: pal.accentMid,
+    highlight: pal.accentCore,
+    accentTopBar: pal.accentDeep,
   });
 
-  drawPixelIcon(buf, ix + 6, iy + 7, 'spark', pal.lampBright, pal.lampCore);
-  drawBitmapText(buf, ix + 15, iy + 7, spec.title.toUpperCase(), pal.lampCore, {
+  drawPixelIcon(buf, ix + 6, iy + 7, 'spark', pal.accentBright, pal.accentCore);
+  drawBitmapText(buf, ix + 15, iy + 7, spec.title.toUpperCase(), pal.accentCore, {
     shadowColor: pal.void,
   });
   buf.rect(ix + 5, iy + 16, iw - 10, 1, pal.wallTrim);
@@ -212,11 +212,11 @@ export function drawQuestCard(
 
     // Checkbox
     buf.rect(ix + 7, rowY, 11, 11, pal.void);
-    buf.rect(ix + 8, rowY + 1, 9, 9, checked ? pal.buffDark : pal.ink);
-    buf.rectOutline(ix + 8, rowY + 1, 9, 9, checked ? pal.buffBright : pal.panelBorder);
+    buf.rect(ix + 8, rowY + 1, 9, 9, checked ? pal.successDark : pal.ink);
+    buf.rectOutline(ix + 8, rowY + 1, 9, 9, checked ? pal.successBright : pal.panelBorder);
 
     if (checked) {
-      drawPixelIcon(buf, ix + 9, rowY + 2, 'check', pal.buffLight, pal.textWhite);
+      drawPixelIcon(buf, ix + 9, rowY + 2, 'check', pal.successLight, pal.textWhite);
     }
 
     drawBitmapText(
@@ -224,13 +224,13 @@ export function drawQuestCard(
       ix + 22,
       rowY + 2,
       item.text,
-      checked ? pal.buffLight : pal.textMain,
+      checked ? pal.successLight : pal.textMain,
       { shadowColor: pal.void }
     );
 
     // Pixel confetti burst for 16 frames after checkbox stamp!
     if (checked && delta >= 0 && delta < 16) {
-      const confettiCols = [pal.lampBright, pal.buffBright, pal.cyanBright, pal.debuffLight];
+      const confettiCols = [pal.accentBright, pal.successBright, pal.cyanBright, pal.dangerLight];
       for (let p = 0; p < 10; p++) {
         const angle = (p / 10) * Math.PI * 2 + hash2(p, idx, 3);
         const speed = 1.4 + hash2(p, idx, 9) * 1.8;
@@ -247,7 +247,7 @@ export function drawQuestCard(
  */
 export function drawSkillTree(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   spec: SkillTreeSpec,
   x: number,
   y: number,
@@ -284,9 +284,9 @@ export function drawSkillTree(
     const nextUnlocked =
       spec.nodes[i + 1].unlockedAtSec !== undefined &&
       localFrame >= Math.round(spec.nodes[i + 1].unlockedAtSec! * fps);
-    buf.rect(x0, nodeY - 1, x1 - x0, 3, nextUnlocked ? pal.buffBright : pal.shadow);
+    buf.rect(x0, nodeY - 1, x1 - x0, 3, nextUnlocked ? pal.successBright : pal.shadow);
     if (nextUnlocked) {
-      buf.rect(x0, nodeY, x1 - x0, 1, pal.buffLight);
+      buf.rect(x0, nodeY, x1 - x0, 1, pal.successLight);
     }
   }
 
@@ -299,17 +299,17 @@ export function drawSkillTree(
     const justUnlocked = unlocked && localFrame - unlockFrame < 12;
 
     if (justUnlocked) {
-      buf.circle(nx, nodeY, 12, pal.buffBright, 0.45);
+      buf.circle(nx, nodeY, 12, pal.successBright, 0.45);
     }
     buf.rect(nx - 8, nodeY - 8, 16, 16, pal.void);
-    buf.rect(nx - 7, nodeY - 7, 14, 14, unlocked ? pal.buffMid : pal.ink);
-    buf.rectOutline(nx - 7, nodeY - 7, 14, 14, unlocked ? pal.buffLight : pal.panelBorder);
+    buf.rect(nx - 7, nodeY - 7, 14, 14, unlocked ? pal.successMid : pal.ink);
+    buf.rectOutline(nx - 7, nodeY - 7, 14, 14, unlocked ? pal.successLight : pal.panelBorder);
     drawPixelIcon(
       buf,
       nx - 3,
       nodeY - 3,
       unlocked ? 'buff' : 'lock',
-      unlocked ? pal.lampCore : pal.textMuted,
+      unlocked ? pal.accentCore : pal.textMuted,
       pal.textWhite
     );
 
@@ -326,7 +326,7 @@ export function drawSkillTree(
  */
 export function drawDialogueBox(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   dialogue: {
     speaker: string;
     text: string;
@@ -359,11 +359,11 @@ export function drawDialogueBox(
   const tagW = measureText(speakerLabel, 1) + 12;
   drawNineSliceBox(buf, ix + 6, iy - 11, tagW, 14, pal, {
     bg: pal.shadow,
-    border: pal.lampMid,
-    highlight: pal.lampCore,
+    border: pal.accentMid,
+    highlight: pal.accentCore,
     dropShadow: false,
   });
-  drawBitmapText(buf, ix + 12, iy - 8, speakerLabel, pal.lampCore, {
+  drawBitmapText(buf, ix + 12, iy - 8, speakerLabel, pal.accentCore, {
     shadowColor: pal.void,
   });
 
@@ -399,8 +399,8 @@ export function drawDialogueBox(
     ix + iw - 14,
     iy + ih - 10 + caretBob,
     'caret',
-    pal.lampBright,
-    pal.lampCore,
+    pal.accentBright,
+    pal.accentCore,
     pal.void
   );
 }
@@ -410,7 +410,7 @@ export function drawDialogueBox(
  */
 export function drawFloatingStatText(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   spec: FloatingTextSpec,
   localFrame: number,
   fps: number
@@ -431,12 +431,12 @@ export function drawFloatingStatText(
   const isBig = spec.style === 'levelup' || spec.style === 'alert';
   const color =
     spec.style === 'damage'
-      ? pal.debuffBright
+      ? pal.dangerBright
       : spec.style === 'xp'
-        ? pal.buffLight
+        ? pal.successLight
         : spec.style === 'levelup'
-          ? pal.lampCore
-          : pal.lampBright;
+          ? pal.accentCore
+          : pal.accentBright;
 
   // Clamp X inside safe zone so floating popups never clip outside mobile margins!
   const scale = isBig ? 2 : 1;

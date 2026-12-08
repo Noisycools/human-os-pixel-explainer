@@ -645,3 +645,468 @@ export function drawKeycapPrompt(
     buf.rectOutline(bx - pad, by - pad, totalW + pad * 2, 28 + pad * 2, pal.accentCore);
   }
 }
+
+/* ============================================================================
+ * 6. V2.1 RETENTION, SERIES & CREDIBILITY CORE COMPONENTS
+ *    - SeriesHudFrame, PatchLoadingBar, HeadlineHook, PatchDiffCard,
+ *      ChoiceGridPredict, CoverFrame, EndCard
+ *    All rendered strictly on the unified logical pixel grid inside SAFE_ZONE_270.
+ * ========================================================================== */
+
+/**
+ * Consistent Series Identity Top Rail (`HUMAN OS v2.1` + `EP 02 // PATCH v2.2`).
+ * Occupies only 11 logical px at the top of SAFE_ZONE_270 (`y: 68..79`).
+ */
+export function drawSeriesHudFrame(
+  buf: PixelBuf,
+  pal: PixelPalette,
+  opt: {
+    episodeNo?: number;
+    patchVersion?: string;
+    osVersion?: string;
+    y?: number;
+  } = {}
+): number {
+  const x = SAFE_ZONE_270.x0;
+  const y = opt.y ?? SAFE_ZONE_270.y0;
+  const w = SAFE_ZONE_270.w;
+  const h = 11;
+
+  buf.rect(x, y, w, h, pal.panelBg);
+  buf.rectOutline(x, y, w, h, pal.void);
+  buf.rect(x + 1, y + 1, w - 2, 1, pal.cyanDeep);
+
+  // Cyan info chevron icon + OS version tag
+  drawCoreIcon(buf, x + 3, y + 2, 'arrow_right', pal.cyanBright, pal.cyanCore);
+  const leftTag = opt.osVersion ?? 'HUMAN OS v2.1';
+  drawBitmapText(buf, x + 12, y + 2, leftTag, pal.cyanCore, { shadowColor: pal.void });
+
+  const epStr = opt.episodeNo !== undefined ? `EP${String(opt.episodeNo).padStart(2, '0')}` : '';
+  const pvStr = opt.patchVersion ? `${opt.patchVersion}` : '';
+  const rightTag = [epStr, pvStr].filter(Boolean).join(' ');
+  if (rightTag) {
+    drawBitmapText(buf, x + w - 4, y + 2, rightTag, pal.accentBright, {
+      align: 'right',
+      shadowColor: pal.void,
+    });
+  }
+  return y + h + 2;
+}
+
+/**
+ * Persistent Progress Device (`PATCH LOADING 0% -> 100%`) climbing throughout the video.
+ * Transitions Cyan (loading) -> Amber (mechanism/re-hook) -> Mint (patch ready 100%) with icons.
+ */
+export function drawPatchLoadingBar(
+  buf: PixelBuf,
+  pal: PixelPalette,
+  opt: {
+    progress: number; // 0..1
+    label?: string;
+    y?: number;
+    frame?: number;
+  }
+): number {
+  const x = SAFE_ZONE_270.x0;
+  const y = opt.y ?? SAFE_ZONE_270.y0 + 13;
+  const w = SAFE_ZONE_270.w;
+  const h = 12;
+  const p = clamp(opt.progress, 0, 1);
+  const pct = Math.round(p * 100);
+  const ready = p >= 0.85;
+  const mid = p >= 0.4 && p < 0.85;
+
+  const accent = ready ? pal.successBright : mid ? pal.accentBright : pal.cyanBright;
+  const light = ready ? pal.successLight : mid ? pal.accentCore : pal.cyanCore;
+  const icon: CoreIconId = ready ? 'tri_up' : mid ? 'warning' : 'arrow_right';
+
+  buf.rect(x, y, w, h, pal.void);
+  buf.rect(x + 1, y + 1, w - 2, h - 2, pal.panelBg);
+  buf.rectOutline(x + 1, y + 1, w - 2, h - 2, accent);
+
+  const label = opt.label ?? (ready ? 'PATCH READY' : 'PATCH LOADING');
+  drawCoreIcon(buf, x + 4, y + 3, icon, accent, light);
+  drawBitmapText(buf, x + 13, y + 3, label, pal.textWhite, { shadowColor: pal.void });
+
+  // Segmented progress track on right side of bar
+  const trackX = x + 104;
+  const trackW = 76;
+  const trackY = y + 3;
+  buf.rect(trackX, trackY, trackW, 6, pal.void);
+  const fillW = Math.round((trackW - 2) * p);
+  if (fillW > 0) {
+    buf.rect(trackX + 1, trackY + 1, fillW, 4, accent);
+    buf.rect(trackX + 1, trackY + 1, fillW, 1, light);
+  }
+  drawBitmapText(buf, x + w - 4, y + 3, `${pct}%`, light, {
+    align: 'right',
+    shadowColor: pal.void,
+  });
+
+  return y + h + 2;
+}
+
+/**
+ * Mandatory Sub-0.5s 2x Headline Hook (max 12 words, bold 2x bitmap font + outline + dark plate).
+ * Rendered cleanly inside SAFE_ZONE_270 so mobile viewers absorb it in < 0.5 seconds.
+ */
+export function drawHeadlineHook(
+  buf: PixelBuf,
+  pal: PixelPalette,
+  opt: {
+    text: string;
+    y?: number;
+    accentColor?: ColorInput;
+    frame?: number;
+  }
+): { yEnd: number } {
+  const lines = wrapBitmapText(opt.text.toUpperCase(), 15).slice(0, 3);
+  const sc = 2;
+  const lineH = 19;
+  const padX = 7;
+  const padY = 6;
+  const longestW = Math.max(...lines.map((l) => measureText(l, sc)), 96);
+  const boxW = Math.min(SAFE_ZONE_270.w, longestW + padX * 2);
+  const boxH = lines.length * lineH - 4 + padY * 2;
+  const bx = Math.round(SAFE_ZONE_270.x0 + (SAFE_ZONE_270.w - boxW) / 2);
+  const by = Math.max(SAFE_ZONE_270.y0, Math.round(opt.y ?? SAFE_ZONE_270.y0 + 28));
+  const borderCol = opt.accentColor ?? pal.accentBright;
+
+  drawNineSliceBox(buf, bx, by, boxW, boxH, pal, {
+    bg: pal.panelBg,
+    border: borderCol,
+    highlight: pal.textWhite,
+    accentTopBar: pal.dangerDark,
+  });
+
+  lines.forEach((ln, idx) => {
+    const colText = idx === lines.length - 1 ? pal.accentCore : pal.textWhite;
+    drawBitmapText(buf, Math.round(bx + boxW / 2), by + padY + idx * lineH, ln, colText, {
+      scale: sc,
+      align: 'center',
+      outlineColor: pal.void,
+      outlineThickness: 1,
+    });
+  });
+
+  return { yEnd: by + boxH };
+}
+
+/**
+ * Terminal-Style Actionable If-Then PatchDiffCard (Act 4 screenshot/save magnet).
+ * - Coral `-` row(s) for old habit (with downward icon)
+ * - Mint `+` row(s) for new 60-second If-Then patch (with upward icon)
+ * - Optional Before -> After Stat comparison footer
+ */
+export function drawPatchDiffCard(
+  buf: PixelBuf,
+  pal: PixelPalette,
+  opt: {
+    title?: string;
+    durationSec?: number;
+    diff: readonly { old: string; new: string }[];
+    ifClause?: string;
+    thenClause?: string;
+    statBefore?: { label: string; value: number };
+    statAfter?: { label: string; value: number };
+    y?: number;
+    revealProgress?: number; // 0..1
+  }
+): { yEnd: number } {
+  const x = SAFE_ZONE_270.x0;
+  const w = SAFE_ZONE_270.w;
+  const p = clamp(opt.revealProgress ?? 1, 0, 1);
+
+  const oldLines = opt.diff.length > 0
+    ? wrapBitmapText(`- ${opt.diff[0].old}`, 28).slice(0, 2)
+    : ['- Auto-pilot reflex'];
+  const newText =
+    opt.ifClause && opt.thenClause
+      ? `+ IF ${opt.ifClause} -> ${opt.thenClause}`
+      : opt.diff.length > 0
+        ? `+ ${opt.diff[0].new}`
+        : '+ Run 60s OS patch';
+  const newLines = wrapBitmapText(newText, 28).slice(0, 3);
+
+  const hasStats = Boolean(opt.statBefore && opt.statAfter);
+  const headerH = 18;
+  const oldBlockH = oldLines.length * 10 + 8;
+  const newBlockH = newLines.length * 10 + 8;
+  const statsH = hasStats ? 22 : 0;
+  const totalH = headerH + oldBlockH + newBlockH + statsH + 10;
+
+  const y = clamp(
+    Math.round(opt.y ?? 144),
+    SAFE_ZONE_270.y0,
+    SAFE_ZONE_270.y1 - totalH
+  );
+
+  drawNineSliceBox(buf, x, y, w, totalH, pal, {
+    bg: pal.panelBg,
+    border: pal.successBright,
+    highlight: pal.successLight,
+    accentTopBar: pal.successDark,
+  });
+
+  // Terminal header
+  drawCoreIcon(buf, x + 6, y + 6, 'check', pal.successBright, pal.textWhite, pal.void);
+  const header = opt.title ?? `OS PATCH // ${opt.durationSec ?? 60}S DIFF`;
+  drawBitmapText(buf, x + 16, y + 6, header.toUpperCase(), pal.successLight, {
+    shadowColor: pal.void,
+  });
+  buf.rect(x + 5, y + 16, w - 10, 1, pal.wallTrim);
+
+  // Red/Coral OLD habit diff block (always visible immediately)
+  let cy = y + headerH + 2;
+  buf.rect(x + 6, cy, w - 12, oldBlockH, pal.dangerDark);
+  buf.rect(x + 6, cy, 3, oldBlockH, pal.dangerBright);
+  drawCoreIcon(buf, x + 11, cy + 4, 'tri_down', pal.dangerBright, pal.dangerLight);
+  oldLines.forEach((ln, idx) => {
+    drawBitmapText(buf, x + 21, cy + 4 + idx * 10, ln, pal.dangerLight, {
+      shadowColor: pal.void,
+    });
+  });
+  cy += oldBlockH + 3;
+
+  // Green/Mint NEW If-Then patch diff block (reveals crisply)
+  if (p >= 0.25) {
+    buf.rect(x + 6, cy, w - 12, newBlockH, pal.successDark);
+    buf.rect(x + 6, cy, 3, newBlockH, pal.successBright);
+    drawCoreIcon(buf, x + 11, cy + 4, 'tri_up', pal.successBright, pal.successLight);
+    newLines.forEach((ln, idx) => {
+      drawBitmapText(buf, x + 21, cy + 4 + idx * 10, ln, pal.textWhite, {
+        shadowColor: pal.void,
+      });
+    });
+  }
+  cy += newBlockH + 3;
+
+  // Before -> After Stat Comparison Strip
+  if (hasStats && opt.statBefore && opt.statAfter && p >= 0.5) {
+    buf.rect(x + 6, cy, w - 12, 18, pal.ink);
+    buf.rectOutline(x + 6, cy, w - 12, 18, pal.panelBorder);
+    drawBitmapText(
+      buf,
+      x + 11,
+      cy + 5,
+      `${opt.statBefore.label}: ${opt.statBefore.value}%`,
+      pal.dangerLight,
+      { shadowColor: pal.void }
+    );
+    drawCoreIcon(buf, x + 98, cy + 6, 'arrow_right', pal.accentBright, pal.accentCore);
+    drawCoreIcon(buf, x + w - 18, cy + 7, 'tri_up', pal.successBright, pal.successLight);
+    drawBitmapText(
+      buf,
+      x + w - 22,
+      cy + 5,
+      `${opt.statAfter.value}%`,
+      pal.successLight,
+      { align: 'right', shadowColor: pal.void }
+    );
+  }
+
+  return { yEnd: y + totalH };
+}
+
+/**
+ * Interactive "Guess First" Prediction Card (`ChoiceGridPredict`) with ~2s countdown bar.
+ * Reveals highlighted answer cleanly when `timerPct <= 0`.
+ */
+export function drawChoiceGridPredict(
+  buf: PixelBuf,
+  pal: PixelPalette,
+  opt: {
+    prompt: string;
+    options: readonly string[];
+    timerPct: number; // 1 -> 0 across countdownSec (~2s)
+    correctIndex?: number;
+    y?: number;
+    frame?: number;
+  }
+): { yEnd: number } {
+  const x = SAFE_ZONE_270.x0;
+  const w = SAFE_ZONE_270.w;
+  const opts = opt.options.slice(0, 3);
+  const revealed = opt.timerPct <= 0.02 && opt.correctIndex !== undefined;
+  const cardH = 56;
+  const totalH = cardH + 22;
+  const y = clamp(Math.round(opt.y ?? 214), SAFE_ZONE_270.y0, SAFE_ZONE_270.y1 - totalH);
+
+  // Question header pill
+  buf.rect(x, y, w, 15, pal.panelBg);
+  buf.rectOutline(x, y, w, 15, pal.accentBright);
+  drawCoreIcon(buf, x + 5, y + 4, 'warning', pal.accentBright, pal.accentCore);
+  drawBitmapText(buf, x + 15, y + 4, opt.prompt.slice(0, 30).toUpperCase(), pal.accentCore, {
+    shadowColor: pal.void,
+  });
+
+  // 2-3 Choice cards
+  const gap = 4;
+  const cols = Math.max(1, opts.length);
+  const colW = Math.floor((w - gap * (cols - 1)) / cols);
+  const gridY = y + 18;
+  const pulseIdx = Math.floor((opt.frame ?? 0) / 8) % cols;
+
+  opts.forEach((label, i) => {
+    const cx = x + i * (colW + gap);
+    const isCorrect = revealed && i === opt.correctIndex;
+    const isHover = !revealed && i === pulseIdx;
+    const borderCol = isCorrect
+      ? pal.successBright
+      : isHover
+        ? pal.accentBright
+        : pal.panelBorder;
+    const bgCol = isCorrect ? pal.successDark : isHover ? pal.shadow : pal.panelBg;
+
+    drawNineSliceBox(buf, cx, gridY, colW, 44, pal, {
+      bg: bgCol,
+      border: borderCol,
+      highlight: isCorrect ? pal.successLight : pal.panelHighlight,
+    });
+    // Number badge (1 / 2 / 3) for 1-tap comment participation
+    buf.rect(cx + 5, gridY + 5, 11, 11, isCorrect ? pal.successBright : pal.cyanDeep);
+    drawBitmapText(buf, cx + 10, gridY + 7, String(i + 1), isCorrect ? pal.void : pal.textWhite, {
+      align: 'center',
+    });
+    if (isCorrect) {
+      drawCoreIcon(buf, cx + colW - 13, gridY + 6, 'check', pal.successLight, pal.textWhite);
+    }
+    const wrapped = wrapBitmapText(label.toUpperCase(), Math.max(7, Math.floor((colW - 10) / 6))).slice(0, 2);
+    wrapped.forEach((ln, li) => {
+      drawBitmapText(
+        buf,
+        cx + Math.round(colW / 2),
+        gridY + 20 + li * 10,
+        ln,
+        isCorrect ? pal.textWhite : isHover ? pal.accentCore : pal.textMain,
+        { align: 'center', shadowColor: pal.void }
+      );
+    });
+  });
+
+  // Countdown bar below cards
+  const barY = gridY + 47;
+  buf.rect(x, barY, w, 6, pal.void);
+  const fillW = Math.round((w - 2) * clamp(opt.timerPct, 0, 1));
+  const barCol = revealed ? pal.successBright : opt.timerPct < 0.35 ? pal.dangerBright : pal.accentBright;
+  if (fillW > 0) buf.rect(x + 1, barY + 1, fillW, 4, barCol);
+
+  return { yEnd: barY + 6 };
+}
+
+/**
+ * Consistent Series End Card (`EndCard`): Patch installed badge + save/share & 1-tap comment CTA.
+ */
+export function drawEndCard(
+  buf: PixelBuf,
+  pal: PixelPalette,
+  opt: {
+    patchVersion?: string;
+    commentPrompt: string;
+    saveCue?: string;
+    y?: number;
+  }
+): { yEnd: number } {
+  const x = SAFE_ZONE_270.x0;
+  const w = SAFE_ZONE_270.w;
+  const h = 58;
+  const y = clamp(Math.round(opt.y ?? 232), SAFE_ZONE_270.y0, SAFE_ZONE_270.y1 - h);
+
+  drawNineSliceBox(buf, x, y, w, h, pal, {
+    bg: pal.panelBg,
+    border: pal.cyanBright,
+    highlight: pal.cyanCore,
+    accentTopBar: pal.cyanDeep,
+  });
+
+  drawCoreIcon(buf, x + 7, y + 7, 'tri_up', pal.successBright, pal.successLight);
+  drawBitmapText(
+    buf,
+    x + 17,
+    y + 6,
+    `${(opt.patchVersion ?? 'PATCH v2.1').toUpperCase()} INSTALLED`,
+    pal.successLight,
+    { shadowColor: pal.void }
+  );
+
+  const saveText = opt.saveCue ?? 'SAVE THIS PATCH FOR LATER';
+  drawBitmapText(buf, x + Math.round(w / 2), y + 20, saveText.toUpperCase(), pal.accentCore, {
+    align: 'center',
+    shadowColor: pal.void,
+  });
+
+  // Comment CTA bar
+  buf.rect(x + 7, y + 33, w - 14, 18, pal.shadow);
+  buf.rectOutline(x + 7, y + 33, w - 14, 18, pal.cyanMid);
+  drawBitmapText(
+    buf,
+    x + Math.round(w / 2),
+    y + 39,
+    opt.commentPrompt.slice(0, 31).toUpperCase(),
+    pal.textWhite,
+    { align: 'center', shadowColor: pal.void }
+  );
+
+  return { yEnd: y + h };
+}
+
+/**
+ * Dedicated Cover / Thumbnail Frame (`CoverFrame`) rendered on the unified 270x480 grid:
+ * - Series tag at top of safe zone
+ * - Giant 2x headline title with plate & outline
+ * - Centered protagonist portrait / close-up with signature red scarf
+ * - Patch badge footer
+ */
+export function drawCoverFrame(
+  buf: PixelBuf,
+  pal: PixelPalette,
+  opt: {
+    title: string;
+    subtitle?: string;
+    episodeNo?: number;
+    patchVersion?: string;
+    drawHero: (buf: PixelBuf, cx: number, footY: number) => void;
+  }
+): void {
+  drawSeriesHudFrame(buf, pal, {
+    episodeNo: opt.episodeNo,
+    patchVersion: opt.patchVersion,
+  });
+
+  // Bold 2x Cover Title inside top-mid safe zone
+  const titleRes = drawHeadlineHook(buf, pal, {
+    text: opt.title,
+    y: SAFE_ZONE_270.y0 + 18,
+    accentColor: pal.accentBright,
+  });
+
+  // Framed Hero Portrait Pedestal in center-lower safe zone
+  const cardX = SAFE_ZONE_270.x0 + 32;
+  const cardW = SAFE_ZONE_270.w - 64;
+  const cardY = Math.max(titleRes.yEnd + 10, 178);
+  const cardH = 128;
+  drawNineSliceBox(buf, cardX, cardY, cardW, cardH, pal, {
+    bg: pal.shadow,
+    border: pal.panelHighlight,
+    highlight: pal.accentCore,
+    accentTopBar: pal.dangerMid,
+  });
+
+  // Subtle spotlight circle behind protagonist inside cover card
+  buf.circle(cardX + Math.round(cardW / 2), cardY + 62, 42, pal.cyanDeep, 0.55);
+  buf.circle(cardX + Math.round(cardW / 2), cardY + 62, 28, pal.accentDeep, 0.35);
+
+  opt.drawHero(buf, cardX + Math.round(cardW / 2), cardY + cardH - 14);
+
+  // Bottom patch/series callout pill
+  const sub = opt.subtitle ?? '60-SECOND HUMAN OS PATCH';
+  drawNineSliceBox(buf, SAFE_ZONE_270.x0 + 8, cardY + cardH + 10, SAFE_ZONE_270.w - 16, 22, pal, {
+    bg: pal.successDark,
+    border: pal.successBright,
+    highlight: pal.successLight,
+  });
+  drawBitmapText(buf, SAFE_ZONE_270.x0 + Math.round(SAFE_ZONE_270.w / 2), cardY + cardH + 17, sub.toUpperCase(), pal.textWhite, {
+    align: 'center',
+    outlineColor: pal.void,
+  });
+}

@@ -55,10 +55,12 @@ const EMOTIONAL_BRICKS: readonly EmotionalBrick[] = [
 
 export interface WallOfAwfulProps {
   showSafeGuides?: boolean;
+  hookVariantId?: string;
 }
 
 export const WallOfAwfulEpisode: React.FC<WallOfAwfulProps> = ({
   showSafeGuides = false,
+  hookVariantId: _hookVariantId,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();

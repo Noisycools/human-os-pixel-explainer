@@ -16,7 +16,8 @@ export type CoreSfxCue =
   | 'cursor_reject'
   | 'brick_slam'
   | 'wall_shatter'
-  | 'keycap_press';
+  | 'keycap_press'
+  | 'human_os_logo';
 
 export interface ScheduledSfx {
   cue: CoreSfxCue;
@@ -24,10 +25,18 @@ export interface ScheduledSfx {
   volume?: number;
 }
 
+export interface VoiceoverSegment {
+  startSec: number;
+  endSec: number;
+}
+
 export interface EpisodeAudioPlan {
   bgmPath?: string;
   bgmVolume?: number;
   voiceoverPath?: string;
+  voiceoverVolume?: number;
+  /** Optional spoken segment windows used to smoothly duck BGM & boost speech-reactive energy */
+  voiceoverSegments?: readonly VoiceoverSegment[];
   cues: readonly ScheduledSfx[];
 }
 
@@ -57,12 +66,36 @@ export function getAudioReactiveEnergy(
   return Math.min(1, energy);
 }
 
+/** Computes smooth BGM ducking multiplier (0.42..1.0) during active voiceover segments */
+function computeVoiceDuckMultiplier(tSec: number, segments?: readonly VoiceoverSegment[]): number {
+  if (!segments || segments.length === 0) return 1;
+  const attack = 0.14;
+  const release = 0.22;
+  const duckFloor = 0.42;
+  let minGain = 1;
+  for (const seg of segments) {
+    if (tSec >= seg.startSec - attack && tSec <= seg.endSec + release) {
+      if (tSec < seg.startSec) {
+        const u = (tSec - (seg.startSec - attack)) / attack;
+        minGain = Math.min(minGain, 1 - (1 - duckFloor) * u);
+      } else if (tSec > seg.endSec) {
+        const u = (tSec - seg.endSec) / release;
+        minGain = Math.min(minGain, duckFloor + (1 - duckFloor) * u);
+      } else {
+        minGain = Math.min(minGain, duckFloor);
+      }
+    }
+  }
+  return minGain;
+}
+
 export const CoreAudioTrack: React.FC<{
   plan: EpisodeAudioPlan;
   totalFrames: number;
   fps: number;
 }> = ({ plan, totalFrames, fps }) => {
-  const bgmVol = plan.bgmVolume ?? 0.42;
+  const bgmVol = plan.bgmVolume ?? (plan.voiceoverPath ? 0.32 : 0.42);
+  const voVol = plan.voiceoverVolume ?? 1.0;
 
   return (
     <>
@@ -73,13 +106,18 @@ export const CoreAudioTrack: React.FC<{
           volume={(f) => {
             const fadeIn = Math.min(1, f / 15);
             const fadeOut = Math.min(1, Math.max(0, (totalFrames - f) / 24));
-            return bgmVol * fadeIn * fadeOut;
+            const duck = plan.voiceoverSegments
+              ? computeVoiceDuckMultiplier(f / fps, plan.voiceoverSegments)
+              : plan.voiceoverPath
+                ? 0.65
+                : 1;
+            return bgmVol * fadeIn * fadeOut * duck;
           }}
         />
       )}
 
       {plan.voiceoverPath && (
-        <Audio src={staticFile(plan.voiceoverPath)} volume={0.95} />
+        <Audio src={staticFile(plan.voiceoverPath)} volume={voVol} />
       )}
 
       {plan.cues.map((c, idx) => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { cancelRender, continueRender, delayRender, staticFile } from 'remotion';
-import { PixelBuf, upscaleIntegerInto } from '../pixel/pixelCore';
+import { PixelBuf, upscaleIntegerInto } from '../core/pixelCore';
 
 export interface LoadedSpriteSheet {
   buf: PixelBuf;

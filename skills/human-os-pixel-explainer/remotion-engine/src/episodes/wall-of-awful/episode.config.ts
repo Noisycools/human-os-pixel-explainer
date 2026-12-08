@@ -8,6 +8,60 @@ export const WALL_OF_AWFUL_META = {
   durationSec: 35,
   totalFrames: 1050,
   pixelMode: 'hibit' as const,
+  series: {
+    episodeNo: 1,
+    patchVersion: 'PATCH v2.1',
+    bestiary: ['WALL_OF_AWFUL'],
+  },
+  hook: {
+    primaryId: 'paradox',
+    variants: [
+      {
+        id: 'paradox',
+        style: 'paradox' as const,
+        text: 'WHY A 5-MIN EMAIL FEELS LIKE A FINAL BOSS',
+      },
+      {
+        id: 'counterintuitive',
+        style: 'counterintuitive' as const,
+        text: 'THE HARDEST PART OF A 5-MIN TASK IS NOT THE TASK',
+      },
+      {
+        id: 'shame-reframe',
+        style: 'shame-reframe' as const,
+        text: 'NOT LAZY: YOU ARE STARING AT AN EMOTIONAL WALL',
+      },
+    ],
+  },
+  claims: [
+    {
+      text: 'The "Wall of Awful" is a community coaching metaphor describing accumulated emotional friction around starting tasks.',
+      evidence: 'COMMUNITY-CONCEPT' as const,
+      source: 'Mahan, B. (ADHD Essentials podcast & coaching framework); popularized with McCabe, J. (How to ADHD).',
+    },
+    {
+      text: 'Concrete If-Then implementation intentions significantly improve task initiation (meta-analytic d ~ 0.61 for getting started).',
+      evidence: 'STRONG' as const,
+      source: 'Gollwitzer, P. M., & Sheeran, P. (2006). Implementation intentions and goal achievement. Advances in Experimental Social Psychology, 38, 69-119.',
+    },
+  ],
+  patch: {
+    if: 'a 5-min task triggers dread',
+    then: 'write 1 ugly 30s draft',
+    durationSec: 30,
+    promiseAtSec: 3.5,
+    revealAtSec: 26.2,
+    diff: [
+      {
+        old: 'Stare at blank reply until panic hits',
+        new: 'IF dread hits -> type 1 ugly sentence',
+      },
+    ],
+    statBefore: { label: 'FRICTION', value: 92 },
+    statAfter: { label: 'MOMENTUM', value: 88 },
+  },
+  reHookAtSec: 17.0,
+  loop: { enabled: true, seamCheck: true },
   diversityContract: {
     environments: [
       'cozy_desk_hallway (golden-hour-study)',

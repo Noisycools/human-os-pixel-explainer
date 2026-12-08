@@ -1,4 +1,4 @@
-import { HumanOsPalette } from './palettes';
+import { PixelPalette } from '../core/palettes';
 import {
   WeatherId,
   BrainModuleSpec,
@@ -11,7 +11,7 @@ import {
   hash2,
   mixCol,
   fbm,
-} from './pixelCore';
+} from '../core/pixelCore';
 
 /**
  * Layer 1 + Layer 2: Cozy 16-bit side-view desk room (270x480 logical coordinate system).
@@ -20,7 +20,7 @@ import {
  */
 export function drawDeskRoomBackdrop(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   weather: WeatherId,
   globalFrame: number,
   cameraPanX = 0
@@ -65,7 +65,7 @@ export function drawDeskRoomBackdrop(
   if (rugH > 8) {
     buf.rect(rugX, rugY, rugW, rugH, pal.wallDark);
     buf.rectOutline(rugX, rugY, rugW, rugH, pal.wallTrim);
-    buf.rectOutline(rugX + 3, rugY + 3, rugW - 6, rugH - 6, pal.lampDeep);
+    buf.rectOutline(rugX + 3, rugY + 3, rugW - 6, rugH - 6, pal.accentDeep);
     // Subtle diamond weave
     for (let y = rugY + 6; y < rugY + rugH - 6; y += 6) {
       for (let x = rugX + 8; x < rugX + rugW - 8; x += 12) {
@@ -99,11 +99,11 @@ export function drawDeskRoomBackdrop(
   const orbX = winX + Math.round(winW * 0.74);
   const orbY = winY + Math.round(winH * 0.24);
   if (weather === 'golden_clouds') {
-    buf.circle(orbX, orbY, 13, pal.lampBright, 0.35);
-    buf.circle(orbX, orbY, 8, pal.lampCore, 1);
+    buf.circle(orbX, orbY, 13, pal.accentBright, 0.35);
+    buf.circle(orbX, orbY, 8, pal.accentCore, 1);
   } else {
     buf.circle(orbX, orbY, 9, pal.skyGlow, 0.35);
-    buf.circle(orbX, orbY, 6, pal.lampCore, 1);
+    buf.circle(orbX, orbY, 6, pal.accentCore, 1);
     buf.circle(orbX - 2, orbY - 1, 5, pal.skyTop, 1); // crescent cut
   }
 
@@ -114,7 +114,7 @@ export function drawDeskRoomBackdrop(
       const sy = winY + 3 + Math.floor(hash2(i, 29, 13) * Math.round(winH * 0.55));
       const twinkle = Math.sin(globalFrame * 0.08 + i * 2.1);
       if (twinkle > -0.2) {
-        buf.pset(sx, sy, twinkle > 0.6 ? pal.lampCore : pal.textMuted);
+        buf.pset(sx, sy, twinkle > 0.6 ? pal.accentCore : pal.textMuted);
       }
     }
   }
@@ -125,7 +125,7 @@ export function drawDeskRoomBackdrop(
     const baseCX =
       winX + ((((c * 44 + cloudDrift) % (winW + 30)) + (winW + 30)) % (winW + 30)) - 15;
     const baseCY = winY + 26 + c * 17;
-    const colTop = weather === 'golden_clouds' ? pal.lampBright : pal.skyGlow;
+    const colTop = weather === 'golden_clouds' ? pal.accentBright : pal.skyGlow;
     const colBot = weather === 'golden_clouds' ? pal.wallLight : pal.skyLow;
     for (let dy = -5; dy <= 4; dy++) {
       for (let dx = -12; dx <= 12; dx++) {
@@ -156,7 +156,7 @@ export function drawDeskRoomBackdrop(
       for (let wx = x0 + 2; wx < x0 + clipW - 2; wx += 3) {
         if (hash2(wx, wy, 42) > 0.62) {
           const blink = hash2(wx, wy, 77) > 0.92 && Math.floor(globalFrame / 45) % 2 === 0;
-          buf.pset(wx, wy, blink ? pal.cyanBright : pal.lampMid);
+          buf.pset(wx, wy, blink ? pal.cyanBright : pal.accentMid);
         }
       }
     }
@@ -196,13 +196,13 @@ export function drawDeskRoomBackdrop(
   // Small potted succulent on window sill
   const sillPlantX = winX + 10;
   const sillPlantY = winY + winH - 5;
-  buf.rect(sillPlantX, sillPlantY + 3, 7, 4, pal.lampDeep);
+  buf.rect(sillPlantX, sillPlantY + 3, 7, 4, pal.accentDeep);
   buf.rect(sillPlantX - 1, sillPlantY + 2, 9, 2, pal.woodHighlight);
-  buf.pset(sillPlantX + 2, sillPlantY + 1, pal.buffMid);
-  buf.pset(sillPlantX + 3, sillPlantY, pal.buffBright);
-  buf.pset(sillPlantX + 4, sillPlantY + 1, pal.buffMid);
-  buf.pset(sillPlantX + 1, sillPlantY, pal.buffBright);
-  buf.pset(sillPlantX + 5, sillPlantY, pal.buffDark);
+  buf.pset(sillPlantX + 2, sillPlantY + 1, pal.successMid);
+  buf.pset(sillPlantX + 3, sillPlantY, pal.successBright);
+  buf.pset(sillPlantX + 4, sillPlantY + 1, pal.successMid);
+  buf.pset(sillPlantX + 1, sillPlantY, pal.successBright);
+  buf.pset(sillPlantX + 5, sillPlantY, pal.successDark);
 
   // --- LAYER 2: WALL CLOCK (with live moving pixel hands!) ---
   const clockX = Math.round(W * 0.72) - pan;
@@ -230,7 +230,7 @@ export function drawDeskRoomBackdrop(
     clockY,
     clockX + Math.round(Math.cos(minAngle) * 6),
     clockY + Math.round(Math.sin(minAngle) * 6),
-    pal.debuffMid
+    pal.dangerMid
   );
   buf.pset(clockX, clockY, pal.void);
 
@@ -242,12 +242,12 @@ export function drawDeskRoomBackdrop(
     const sy = shelfY + row * 30;
     // Books on shelf
     const bookColors = [
-      pal.debuffMid,
+      pal.dangerMid,
       pal.cyanMid,
-      pal.lampMid,
-      pal.buffMid,
+      pal.accentMid,
+      pal.successMid,
       pal.wallTrim,
-      pal.hoodieMid,
+      pal.outfitMid,
     ];
     let bx = shelfX + 3;
     for (let b = 0; b < 9 && bx < shelfX + shelfW - 7; b++) {
@@ -273,12 +273,12 @@ export function drawDeskRoomBackdrop(
   buf.rectOutline(potX + 3, potY + 12, 14, 12, pal.void);
   // Swaying pixel leaves
   const sway = Math.round(Math.sin(globalFrame * 0.05) * 1.2);
-  buf.ellipse(potX + 6 + sway, potY + 5, 5, 4, pal.buffDark);
-  buf.ellipse(potX + 6 + sway, potY + 4, 4, 3, pal.buffMid);
-  buf.ellipse(potX + 14 - sway, potY + 6, 5, 4, pal.buffDark);
-  buf.ellipse(potX + 14 - sway, potY + 5, 4, 3, pal.buffBright);
-  buf.ellipse(potX + 10, potY + 1 + sway, 4, 5, pal.buffMid);
-  buf.pset(potX + 10, potY - 1 + sway, pal.buffLight);
+  buf.ellipse(potX + 6 + sway, potY + 5, 5, 4, pal.successDark);
+  buf.ellipse(potX + 6 + sway, potY + 4, 4, 3, pal.successMid);
+  buf.ellipse(potX + 14 - sway, potY + 6, 5, 4, pal.successDark);
+  buf.ellipse(potX + 14 - sway, potY + 5, 4, 3, pal.successBright);
+  buf.ellipse(potX + 10, potY + 1 + sway, 4, 5, pal.successMid);
+  buf.pset(potX + 10, potY - 1 + sway, pal.successLight);
 
   // --- HERO DESK & PROPS (Monitor, Keyboard, Steaming Mug, Desk Lamp) ---
   const deskY = Math.round(H * 0.52);
@@ -293,7 +293,7 @@ export function drawDeskRoomBackdrop(
   for (let d = 0; d < 2; d++) {
     const dy = deskY + 13 + d * 24;
     buf.rect(deskX + deskW - 31, dy, 24, 18, pal.woodMid);
-    buf.rect(deskX + deskW - 22, dy + 8, 6, 2, pal.lampBright);
+    buf.rect(deskX + deskW - 22, dy + 8, 6, 2, pal.accentBright);
   }
   // Desk tabletop
   buf.rect(deskX, deskY, deskW, 9, pal.woodLight);
@@ -327,11 +327,11 @@ export function drawDeskRoomBackdrop(
       ly,
       lw,
       1,
-      ln === scrollLine ? pal.lampBright : pal.cyanBright
+      ln === scrollLine ? pal.accentBright : pal.cyanBright
     );
   }
   // Power LED
-  buf.pset(monX + monW - 5, monY + monH - 3, pal.buffBright);
+  buf.pset(monX + monW - 5, monY + monH - 3, pal.successBright);
 
   // Mechanical keyboard in front of monitor
   const kbX = monX - 4;
@@ -348,7 +348,7 @@ export function drawDeskRoomBackdrop(
   buf.rect(mugX, mugY, 10, 10, pal.void);
   buf.rect(mugX + 1, mugY + 1, 8, 8, pal.textMain);
   buf.rect(mugX + 6, mugY + 1, 3, 8, pal.textMuted);
-  buf.rect(mugX + 2, mugY + 3, 4, 3, pal.debuffBright); // heart emblem on mug
+  buf.rect(mugX + 2, mugY + 3, 4, 3, pal.dangerBright); // heart emblem on mug
   // Handle
   buf.rect(mugX + 10, mugY + 2, 2, 5, pal.textMuted);
   buf.pset(mugX + 10, mugY + 4, pal.void);
@@ -356,15 +356,15 @@ export function drawDeskRoomBackdrop(
   // Brass Gooseneck Desk Lamp (far left on desk)
   const lampBaseX = Math.round(W * 0.1) - pan;
   const lampBaseY = deskY - 2;
-  buf.rect(lampBaseX, lampBaseY, 14, 3, pal.lampDeep);
-  buf.rect(lampBaseX + 2, lampBaseY - 1, 10, 1, pal.lampBright);
-  buf.line(lampBaseX + 5, lampBaseY - 2, lampBaseX + 5, lampBaseY - 28, pal.lampMid);
-  buf.line(lampBaseX + 6, lampBaseY - 2, lampBaseX + 6, lampBaseY - 28, pal.lampDeep);
-  buf.line(lampBaseX + 6, lampBaseY - 28, lampBaseX + 18, lampBaseY - 36, pal.lampMid);
+  buf.rect(lampBaseX, lampBaseY, 14, 3, pal.accentDeep);
+  buf.rect(lampBaseX + 2, lampBaseY - 1, 10, 1, pal.accentBright);
+  buf.line(lampBaseX + 5, lampBaseY - 2, lampBaseX + 5, lampBaseY - 28, pal.accentMid);
+  buf.line(lampBaseX + 6, lampBaseY - 2, lampBaseX + 6, lampBaseY - 28, pal.accentDeep);
+  buf.line(lampBaseX + 6, lampBaseY - 28, lampBaseX + 18, lampBaseY - 36, pal.accentMid);
   // Lamp shade
-  buf.rect(lampBaseX + 14, lampBaseY - 37, 13, 6, pal.lampDeep);
-  buf.rect(lampBaseX + 16, lampBaseY - 38, 9, 2, pal.lampMid);
-  buf.rect(lampBaseX + 15, lampBaseY - 31, 11, 2, pal.lampCore);
+  buf.rect(lampBaseX + 14, lampBaseY - 37, 13, 6, pal.accentDeep);
+  buf.rect(lampBaseX + 16, lampBaseY - 38, 9, 2, pal.accentMid);
+  buf.rect(lampBaseX + 15, lampBaseY - 31, 11, 2, pal.accentCore);
 }
 
 /**
@@ -375,7 +375,7 @@ export function drawDeskRoomBackdrop(
  */
 export function drawDeskRoomAtmosphere(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   globalFrame: number,
   cameraPanX = 0
 ): void {
@@ -387,7 +387,7 @@ export function drawDeskRoomAtmosphere(
   // Warm Bayer-dithered lamp cone
   const lampX = Math.round(W * 0.1) - pan + 20;
   const lampY = deskY - 31;
-  buf.lightCone(lampX, lampY, 6, lampX + 24, deskY + 26, 46, pal.lampBright, 0.28);
+  buf.lightCone(lampX, lampY, 6, lampX + 24, deskY + 26, 46, pal.accentBright, 0.28);
 
   // Cyan Bayer-dithered monitor glow cast leftward toward protagonist
   const monGlowX = Math.round(W * 0.56) - pan;
@@ -427,7 +427,7 @@ export function drawDeskRoomAtmosphere(
     const my = Math.round(baseY - ((globalFrame * 0.14 + i * 11) % 36));
     const pulse = Math.sin(globalFrame * 0.09 + i * 2.3);
     if (pulse > 0.1) {
-      buf.pset(mx, my, pulse > 0.7 ? pal.lampCore : pal.lampMid);
+      buf.pset(mx, my, pulse > 0.7 ? pal.accentCore : pal.accentMid);
     }
   }
 }
@@ -437,7 +437,7 @@ export function drawDeskRoomAtmosphere(
  */
 export function drawBrainOsBackdrop(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   globalFrame: number,
   moduleSpec?: BrainModuleSpec
 ): void {
@@ -488,8 +488,8 @@ export function drawBrainOsBackdrop(
   if (moduleSpec && moduleSpec.intensity > 0.75) {
     const pulse = 0.5 + 0.5 * Math.sin(globalFrame * 0.22);
     if (pulse > 0.45) {
-      buf.rectOutline(2, 2, W - 4, H - 4, pal.debuffMid);
-      buf.rectOutline(4, 4, W - 8, H - 8, pal.debuffDark);
+      buf.rectOutline(2, 2, W - 4, H - 4, pal.dangerMid);
+      buf.rectOutline(4, 4, W - 8, H - 8, pal.dangerDark);
     }
   }
 }

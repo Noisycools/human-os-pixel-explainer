@@ -1,8 +1,8 @@
 import { BrainModuleSpec } from '../schema/episodeSchema';
-import { HumanOsPalette } from './palettes';
-import { PixelBuf, clamp, hash2 } from './pixelCore';
-import { drawNineSliceBox, drawPixelIcon } from './nineSlice';
-import { drawBitmapText } from './bitmapFont';
+import { PixelPalette } from '../core/palettes';
+import { PixelBuf, clamp, hash2 } from '../core/pixelCore';
+import { drawNineSliceBox, drawPixelIcon } from '../core/nineSlice';
+import { drawBitmapText } from '../core/bitmapFont';
 
 /**
  * Brain OS Cutaway Modules rendered cleanly inside Safe Zone B:
@@ -10,7 +10,7 @@ import { drawBitmapText } from './bitmapFont';
  */
 export function drawBrainOsModule(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   spec: BrainModuleSpec,
   localFrame: number,
   globalFrame: number,
@@ -23,19 +23,19 @@ export function drawBrainOsModule(
   // Outer Kernel Diagnostic Chassis
   drawNineSliceBox(buf, x, y, w, h, pal, {
     bg: pal.panelBg,
-    border: isCritical ? pal.debuffBright : pal.cyanBright,
-    highlight: isCritical ? pal.debuffLight : pal.cyanCore,
-    accentTopBar: isCritical ? pal.debuffDark : pal.cyanDeep,
+    border: isCritical ? pal.dangerBright : pal.cyanBright,
+    highlight: isCritical ? pal.dangerLight : pal.cyanCore,
+    accentTopBar: isCritical ? pal.dangerDark : pal.cyanDeep,
   });
 
   // Top Header Strip inside chassis
   const ledBlink = Math.floor(globalFrame / 8) % 2 === 0;
-  buf.rect(x + 6, y + 7, 4, 4, ledBlink ? (isCritical ? pal.debuffBright : pal.buffBright) : pal.lampMid);
+  buf.rect(x + 6, y + 7, 4, 4, ledBlink ? (isCritical ? pal.dangerBright : pal.successBright) : pal.accentMid);
   drawBitmapText(buf, x + 14, y + 6, spec.label.toUpperCase(), pal.textWhite, {
     shadowColor: pal.void,
   });
   if (spec.sublabel) {
-    drawBitmapText(buf, x + w - 8, y + 6, spec.sublabel, isCritical ? pal.debuffLight : pal.cyanBright, {
+    drawBitmapText(buf, x + w - 8, y + 6, spec.sublabel, isCritical ? pal.dangerLight : pal.cyanBright, {
       align: 'right',
       shadowColor: pal.void,
     });
@@ -63,7 +63,7 @@ export function drawBrainOsModule(
  */
 function drawRamOverload(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   x: number,
   y: number,
   w: number,
@@ -101,8 +101,8 @@ function drawRamOverload(
 
     if (sy < y + 4) continue;
     const isRed = i % 3 === 0;
-    const bodyCol = isRed ? pal.debuffMid : i % 3 === 1 ? pal.lampMid : pal.hoodieLight;
-    const hiCol = isRed ? pal.debuffLight : i % 3 === 1 ? pal.lampCore : pal.cyanCore;
+    const bodyCol = isRed ? pal.dangerMid : i % 3 === 1 ? pal.accentMid : pal.outfitLight;
+    const hiCol = isRed ? pal.dangerLight : i % 3 === 1 ? pal.accentCore : pal.cyanCore;
 
     // Slime rounded browser-tab body
     buf.rect(sx + 1, sy, sw - 2, sh, pal.void);
@@ -139,7 +139,7 @@ function drawRamOverload(
     const segBottom = mY + mH - 3 - s * segH;
     const filled = s * segH < fillH;
     if (!filled) continue;
-    const sc = s >= 9 ? pal.debuffBright : s >= 6 ? pal.lampBright : pal.cyanBright;
+    const sc = s >= 9 ? pal.dangerBright : s >= 6 ? pal.accentBright : pal.cyanBright;
     buf.rect(mX + 3, segBottom - segH + 2, mW - 6, segH - 2, sc);
   }
   drawBitmapText(buf, mX + mW / 2, mY + mH - 12, `${Math.round(ramPct * 100)}%`, pal.textWhite, {
@@ -153,7 +153,7 @@ function drawRamOverload(
  */
 function drawBatteryLeak(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   x: number,
   y: number,
   w: number,
@@ -181,7 +181,7 @@ function drawBatteryLeak(
   // Charge bars
   const innerH = batH - 10;
   const fillH = Math.round(innerH * charge);
-  const chargeCol = charge < 0.3 ? pal.debuffBright : charge < 0.55 ? pal.lampBright : pal.buffBright;
+  const chargeCol = charge < 0.3 ? pal.dangerBright : charge < 0.55 ? pal.accentBright : pal.successBright;
   buf.rect(batX + 5, batY + batH - 5 - fillH, batW - 10, fillH, chargeCol);
   buf.rect(batX + 7, batY + batH - 5 - fillH, 4, fillH, pal.textWhite);
   drawBitmapText(buf, batX + batW / 2, batY + Math.floor(batH / 2) - 4, `${Math.round(charge * 100)}%`, pal.textWhite, {
@@ -202,8 +202,8 @@ function drawBatteryLeak(
       cableStart +
       ((((globalFrame * 2 + p * 16) % Math.max(12, cableEnd - cableStart)) + (cableEnd - cableStart)) %
         Math.max(12, cableEnd - cableStart));
-    buf.rect(px, cableY - 1, 6, 3, pal.debuffBright);
-    buf.rect(px + 2, cableY, 3, 1, pal.lampCore);
+    buf.rect(px, cableY - 1, 6, 3, pal.dangerBright);
+    buf.rect(px + 2, cableY, 3, 1, pal.accentCore);
   }
   // Dripping spark leak at cable crack
   const crackX = Math.round((cableStart + cableEnd) / 2);
@@ -211,11 +211,11 @@ function drawBatteryLeak(
     const dropPhase = (globalFrame * 2 + d * 12) % 34;
     const dy = cableY + 3 + dropPhase;
     if (dy < y + h - 4) {
-      buf.rect(crackX + (d - 1) * 3, dy, 2, 3, pal.lampBright);
-      buf.pset(crackX + (d - 1) * 3, dy, pal.lampCore);
+      buf.rect(crackX + (d - 1) * 3, dy, 2, 3, pal.accentBright);
+      buf.pset(crackX + (d - 1) * 3, dy, pal.accentCore);
     }
   }
-  drawBitmapText(buf, crackX, cableY - 14, 'LEAK!', pal.debuffLight, {
+  drawBitmapText(buf, crackX, cableY - 14, 'LEAK!', pal.dangerLight, {
     align: 'center',
     outlineColor: pal.void,
   });
@@ -232,13 +232,13 @@ function drawBatteryLeak(
     const dw = x + w - dx - 2;
     const pulse = (Math.floor(globalFrame / 6) + i) % 3 === 0;
     buf.rect(dx, dy, dw, 26, pal.void);
-    buf.rect(dx + 1, dy + 1, dw - 2, 24, pulse ? pal.debuffDark : pal.shadow);
-    buf.rectOutline(dx + 1, dy + 1, dw - 2, 24, pulse ? pal.debuffBright : pal.debuffMid);
+    buf.rect(dx + 1, dy + 1, dw - 2, 24, pulse ? pal.dangerDark : pal.shadow);
+    buf.rectOutline(dx + 1, dy + 1, dw - 2, 24, pulse ? pal.dangerBright : pal.dangerMid);
     // Branching wire from cable
-    buf.line(cableEnd, cableY, dx, dy + 13, pal.debuffMid);
-    drawPixelIcon(buf, dx + 5, dy + 5, 'bug', pal.debuffBright, pal.lampCore);
+    buf.line(cableEnd, cableY, dx, dy + 13, pal.dangerMid);
+    drawPixelIcon(buf, dx + 5, dy + 5, 'bug', pal.dangerBright, pal.accentCore);
     drawBitmapText(buf, dx + 15, dy + 5, daemons[i].name, pal.textWhite);
-    drawBitmapText(buf, dx + 15, dy + 15, daemons[i].drain, pal.lampBright);
+    drawBitmapText(buf, dx + 15, dy + 15, daemons[i].drain, pal.accentBright);
   }
 }
 
@@ -247,7 +247,7 @@ function drawBatteryLeak(
  */
 function drawDopamineSlotMachine(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   x: number,
   y: number,
   w: number,
@@ -263,8 +263,8 @@ function drawDopamineSlotMachine(
   // Machine body
   drawNineSliceBox(buf, sx, sy, slotW, slotH, pal, {
     bg: pal.shadow,
-    border: pal.lampMid,
-    highlight: pal.lampCore,
+    border: pal.accentMid,
+    highlight: pal.accentCore,
   });
 
   // 3 Spinning Reels
@@ -280,10 +280,10 @@ function drawDopamineSlotMachine(
     const iconId = icons[iconIdx];
     const icCol =
       iconId === 'debuff'
-        ? pal.debuffBright
+        ? pal.dangerBright
         : iconId === 'hp'
-          ? pal.debuffLight
-          : pal.lampBright;
+          ? pal.dangerLight
+          : pal.accentBright;
     drawPixelIcon(buf, rx + 12, ry + 10, iconId, icCol, pal.textWhite, pal.void, 2);
   }
 
@@ -291,7 +291,7 @@ function drawDopamineSlotMachine(
   const leverPull = Math.sin(globalFrame * 0.25) > 0.3 ? 14 : 0;
   buf.rect(sx + slotW + 2, sy + 24, 6, 4, pal.panelBorder);
   buf.line(sx + slotW + 6, sy + 26, sx + slotW + 12, sy + 10 + leverPull, pal.panelHighlight);
-  buf.circle(sx + slotW + 12, sy + 10 + leverPull, 4, pal.debuffBright);
+  buf.circle(sx + slotW + 12, sy + 10 + leverPull, 4, pal.dangerBright);
   buf.pset(sx + slotW + 11, sy + 9 + leverPull, pal.textWhite);
 
   // Bottom Dopamine Spike -> Crash Graph
@@ -315,12 +315,12 @@ function drawDopamineSlotMachine(
     const spike = Math.exp(-Math.pow((u - 0.3) / 0.11, 2)) * (gh * 0.42);
     const crash = u > 0.42 ? Math.min(1, (u - 0.42) * 2.4) * (gh * 0.36) : 0;
     const cy = Math.round(baseLineY - spike + crash);
-    const lineCol = cy < baseLineY - 2 ? pal.lampBright : pal.debuffBright;
+    const lineCol = cy < baseLineY - 2 ? pal.accentBright : pal.dangerBright;
     buf.line(prevX, prevY, gx + 4 + px, cy, lineCol);
     prevX = gx + 4 + px;
     prevY = cy;
   }
-  drawBitmapText(buf, gx + 6, gy + 4, 'BASELINE CRASH', pal.debuffLight);
+  drawBitmapText(buf, gx + 6, gy + 4, 'BASELINE CRASH', pal.dangerLight);
 }
 
 /**
@@ -328,7 +328,7 @@ function drawDopamineSlotMachine(
  */
 function drawTaskConveyor(
   buf: PixelBuf,
-  pal: HumanOsPalette,
+  pal: PixelPalette,
   x: number,
   y: number,
   w: number,
@@ -360,10 +360,10 @@ function drawTaskConveyor(
     const cy = beltY - 22 - (travel > w - 65 ? (i % 3) * 18 : 0);
     const cw = 38;
     const ch = 20;
-    const colBg = i % 2 === 0 ? pal.woodLight : pal.hoodieMid;
+    const colBg = i % 2 === 0 ? pal.woodLight : pal.outfitMid;
     buf.rect(cx, cy, cw, ch, pal.void);
     buf.rect(cx + 1, cy + 1, cw - 2, ch - 2, colBg);
-    buf.rect(cx + 2, cy + 2, cw - 4, 2, pal.lampBright);
+    buf.rect(cx + 2, cy + 2, cw - 4, 2, pal.accentBright);
     drawBitmapText(buf, cx + cw / 2, cy + 7, tasks[i], pal.textWhite, {
       align: 'center',
       shadowColor: pal.void,
@@ -371,6 +371,6 @@ function drawTaskConveyor(
   }
   // Context switch spark
   if (hash2(globalFrame, 5, 1) > 0.5) {
-    drawPixelIcon(buf, x + w - 26, beltY - 46, 'spark', pal.lampCore, pal.debuffBright);
+    drawPixelIcon(buf, x + w - 26, beltY - 46, 'spark', pal.accentCore, pal.dangerBright);
   }
 }

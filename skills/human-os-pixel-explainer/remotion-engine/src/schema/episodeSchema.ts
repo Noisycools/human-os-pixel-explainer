@@ -1,11 +1,36 @@
 import { z } from 'zod';
 
+/** All 7 curated hue-shifted core palettes (zero #000000) */
 export const PaletteIdSchema = z.enum([
   'cozy-midnight-desk',
   'golden-hour-study',
   'kernel-cyber-retro',
+  'obsidian-boss-arena',
+  'misty-mountain-dawn',
+  'subway-neon-rain',
+  'steamy-tile-spa',
 ]);
 
+/** All 8 composable v2 core biomes */
+export const BiomeIdSchema = z.enum([
+  'cozy_desk_hallway',
+  'jrpg_battle_arena',
+  'retro_os_desktop',
+  'misty_mountain_path',
+  'topdown_floorplan',
+  'steamy_bathroom',
+  'subway_rain_street',
+  'brain_control_room',
+]);
+
+/** Scene types supporting both legacy (desk_room / brain_os) and v2 multi-biome stages */
+export const SceneTypeSchema = z.enum([
+  'desk_room',
+  'brain_os',
+  'biome',
+]);
+
+/** Legacy poses + all v2.1 layered characterRig actions */
 export const PoseSchema = z.enum([
   'idle_breathing',
   'typing_flow',
@@ -15,15 +40,52 @@ export const PoseSchema = z.enum([
   'eureka_levelup',
   'sipping_coffee',
   'walking_side',
+  // v2.0 / v2.1 core characterRig actions
+  'idle_hero',
+  'walk_cycle',
+  'running_or_walking',
+  'run_dash',
+  'sitting_slumped',
+  'doomscrolling_bed_or_couch',
+  'staring_blank_screen',
+  'opening_new_tab',
+  'checking_clock',
+  'slump_melt',
+  'frantic_typing',
+  'jump_arc',
+  'recoil_hit',
+  'slam_desk',
+  'celebrate_victory',
 ]);
 
-export const MoodSchema = z.enum(['neutral', 'tired', 'stressed', 'happy', 'focus']);
+export const MoodSchema = z.enum([
+  'neutral',
+  'tired',
+  'stressed',
+  'happy',
+  'focus',
+  'shock',
+  'determined',
+  'startled_shock',
+  'relief_exhale',
+]);
 
 export const WeatherSchema = z.enum([
   'night_stars',
   'rain',
   'golden_clouds',
   'cyber_grid',
+]);
+
+export const TransitionInSchema = z.enum([
+  'none',
+  'bayer_wipe',
+  'flash_cut',
+  'iris_wipe',
+  'pixel_dissolve',
+  'crt_glitch',
+  'battle_encounter_flash',
+  'horizontal_wipe',
 ]);
 
 export const SfxCueSchema = z.enum([
@@ -35,6 +97,14 @@ export const SfxCueSchema = z.enum([
   'level_up_arpeggio',
   'quest_complete',
   'ui_click',
+  'boss_roar',
+  'battle_flash',
+  'cursor_move',
+  'cursor_reject',
+  'brick_slam',
+  'wall_shatter',
+  'keycap_press',
+  'human_os_logo',
 ]);
 
 export const StatColorSchema = z.enum(['hp', 'stamina', 'focus', 'dopamine']);
@@ -111,19 +181,102 @@ export const BrainModuleSpecSchema = z.object({
   sublabel: z.string().optional(),
 });
 
+/* --- v2.1 Retention, Science Credibility, Series & Localization Schemas --- */
+
+export const HookVariantSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  style: z.enum(['paradox', 'counterintuitive', 'shame-reframe']),
+});
+
+export const HookConfigSchema = z.object({
+  variants: z.array(HookVariantSchema).min(1),
+  primaryId: z.string(),
+});
+
+export const EvidenceStatusSchema = z.enum([
+  'STRONG',
+  'CONTESTED',
+  'METAPHOR',
+  'COMMUNITY-CONCEPT',
+]);
+
+export const ScienceClaimSchema = z.object({
+  text: z.string().min(1),
+  evidence: EvidenceStatusSchema,
+  source: z.string().min(1),
+  url: z.string().url().optional(),
+});
+
+export const PatchSpecSchema = z.object({
+  if: z.string().min(1),
+  then: z.string().min(1),
+  durationSec: z.number().positive().max(120),
+  diff: z
+    .array(
+      z.object({
+        old: z.string().min(1),
+        new: z.string().min(1),
+      })
+    )
+    .min(1),
+  promiseAtSec: z.number().min(0).optional(),
+  revealAtSec: z.number().min(0).optional(),
+  statBefore: z.object({ label: z.string(), value: z.number().min(0).max(100) }).optional(),
+  statAfter: z.object({ label: z.string(), value: z.number().min(0).max(100) }).optional(),
+});
+
+export const SeriesSpecSchema = z.object({
+  episodeNo: z.number().int().positive(),
+  patchVersion: z.string().min(1),
+  bestiary: z.array(z.string()).optional(),
+});
+
+export const ProgressDeviceSpecSchema = z.object({
+  enabled: z.boolean().default(true),
+  label: z.string().default('PATCH LOADING'),
+});
+
+export const CtaSpecSchema = z.object({
+  type: z.enum(['choice-grid', 'comment-prompt']),
+  prompt: z.string().optional(),
+  options: z.array(z.string()).min(1).max(3),
+  countdownSec: z.number().positive().default(2.0),
+  correctIndex: z.number().int().min(0).max(2).optional(),
+  commentPrompt: z.string().optional(),
+});
+
+export const LoopSpecSchema = z.object({
+  enabled: z.boolean().default(true),
+  seamCheck: z.boolean().default(true),
+});
+
 export const BeatSchema = z.object({
   id: z.string(),
   durationSec: z.number().min(1).max(15),
-  sceneType: z.enum(['desk_room', 'brain_os']).default('desk_room'),
+  sceneType: SceneTypeSchema.default('desk_room'),
+  biome: BiomeIdSchema.optional(),
   palette: PaletteIdSchema.default('cozy-midnight-desk'),
   weather: WeatherSchema.default('night_stars'),
-  transitionIn: z.enum(['none', 'bayer_wipe', 'flash_cut']).default('none'),
+  transitionIn: TransitionInSchema.default('none'),
   headerTag: z.string().optional(),
   cameraPanX: z.number().default(0),
   cameraZoomPulse: z.boolean().default(false),
+  /** Optional 0..0.65 backdrop dimming veil behind focal subject for mobile focal contrast */
+  dimBackdrop: z.number().min(0).max(0.65).optional(),
+  /** Standard-tier v2.1 beat directives */
+  showHeadlineHook: z.boolean().optional(),
+  showPatchDiff: z.boolean().optional(),
+  showChoiceGrid: z.boolean().optional(),
+  showEndCard: z.boolean().optional(),
+  reHookLabel: z.string().optional(),
+  useLayeredRig: z.boolean().optional(),
+  /** Optional 0.3s dramatic pre-reveal audio pause window */
+  silentPauseBeforeSec: z.number().min(0).max(1.5).optional(),
   protagonist: z.object({
     pose: PoseSchema.default('idle_breathing'),
     mood: MoodSchema.default('neutral'),
+    facing: z.enum(['left', 'right']).optional(),
     microLife: z
       .object({
         sweat: z.boolean().optional(),
@@ -146,7 +299,7 @@ export const BeatSchema = z.object({
       text: z.string(),
       portraitMood: MoodSchema.default('neutral'),
       startAtSec: z.number().min(0).default(0.1),
-      charsPerSec: z.number().positive().default(34),
+      charsPerSec: z.number().positive().default(16),
     }),
   }),
   hitStopAtSec: z.array(z.number().min(0)).default([]),
@@ -171,14 +324,30 @@ export const EpisodeSchema = z.object({
     bgmVolume: z.number().min(0).max(1).default(0.28),
     voiceoverPath: z.string().optional(),
     showSafeGuides: z.boolean().default(false),
+    /** Optional language code for localization (Phase E3 design hook) */
+    lang: z.enum(['en', 'id']).optional(),
   }),
+  // v2.1 retention, credibility & series fields (all optional for v1 backward compatibility;
+  // render-episode.mjs enforces non-empty verified `claims` on v2.1 builds)
+  hook: HookConfigSchema.optional(),
+  headlineHook: z.string().optional(),
+  claims: z.array(ScienceClaimSchema).optional(),
+  patch: PatchSpecSchema.optional(),
+  series: SeriesSpecSchema.optional(),
+  captionMode: z.enum(['karaoke', 'typewriter']).optional(),
+  progressDevice: ProgressDeviceSpecSchema.optional(),
+  reHookAtSec: z.number().min(0).optional(),
+  cta: CtaSpecSchema.optional(),
+  loop: LoopSpecSchema.optional(),
   beats: z.array(BeatSchema).min(1),
 });
 
 export type PaletteId = z.infer<typeof PaletteIdSchema>;
+export type BiomeId = z.infer<typeof BiomeIdSchema>;
 export type PoseId = z.infer<typeof PoseSchema>;
 export type MoodId = z.infer<typeof MoodSchema>;
 export type WeatherId = z.infer<typeof WeatherSchema>;
+export type TransitionInId = z.infer<typeof TransitionInSchema>;
 export type SfxCue = z.infer<typeof SfxCueSchema>;
 export type StatBarSpec = z.infer<typeof StatBarSpecSchema>;
 export type StatusBadgeSpec = z.infer<typeof StatusBadgeSpecSchema>;
@@ -186,6 +355,11 @@ export type QuestCardSpec = z.infer<typeof QuestCardSpecSchema>;
 export type SkillTreeSpec = z.infer<typeof SkillTreeSpecSchema>;
 export type FloatingTextSpec = z.infer<typeof FloatingTextSpecSchema>;
 export type BrainModuleSpec = z.infer<typeof BrainModuleSpecSchema>;
+export type HookConfig = z.infer<typeof HookConfigSchema>;
+export type ScienceClaim = z.infer<typeof ScienceClaimSchema>;
+export type PatchSpec = z.infer<typeof PatchSpecSchema>;
+export type SeriesSpec = z.infer<typeof SeriesSpecSchema>;
+export type CtaSpec = z.infer<typeof CtaSpecSchema>;
 export type BeatSpec = z.infer<typeof BeatSchema>;
 export type EpisodeSpec = z.infer<typeof EpisodeSchema>;
 
@@ -194,6 +368,19 @@ export interface BeatTiming {
   index: number;
   startFrame: number;
   durationFrames: number;
+}
+
+export function resolveHeadlineHook(episode: EpisodeSpec, variantId?: string): string | undefined {
+  if (variantId && episode.hook) {
+    const match = episode.hook.variants.find((v) => v.id === variantId);
+    if (match) return match.text;
+  }
+  if (episode.headlineHook) return episode.headlineHook;
+  if (episode.hook) {
+    const primary = episode.hook.variants.find((v) => v.id === episode.hook!.primaryId);
+    return primary?.text ?? episode.hook.variants[0]?.text;
+  }
+  return undefined;
 }
 
 export function computeBeatTimings(episode: EpisodeSpec): {

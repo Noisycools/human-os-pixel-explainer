@@ -1,14 +1,16 @@
 {
   "name": "human-os-pixel-explainer-engine",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "Hybrid Core + Bespoke Episode Remotion pixel-art engine for Human OS 9:16 vertical explainers",
+  "description": "Two-Tier Hybrid Core + Bespoke Episode Remotion pixel-art engine for Human OS 9:16 vertical explainers",
   "scripts": {
     "studio": "remotion studio src/index.ts",
     "audio": "node scripts/generate-audio.mjs",
-    "render:boss": "node scripts/render-episode.mjs wall-of-awful",
+    "render:boss": "node scripts/render-episode.mjs wall-of-awful --hq --cover",
     "qa:boss": "node ../qa/verify.mjs out/wall-of-awful.mp4",
-    "render:sample": "node scripts/render-episode.mjs episodes/hidden-stamina-bug.episode.json",
+    "render:standard": "node scripts/render-episode.mjs episodes/attention-residue.episode.json --hq --cover",
+    "qa:standard": "node ../qa/verify.mjs out/attention-residue.mp4 episodes/attention-residue.episode.json",
+    "render:sample": "node scripts/render-episode.mjs episodes/hidden-stamina-bug.episode.json --allow-legacy",
     "qa:sample": "node ../qa/verify.mjs out/hidden-stamina-bug.mp4 episodes/hidden-stamina-bug.episode.json",
     "typecheck": "tsc --noEmit"
   },

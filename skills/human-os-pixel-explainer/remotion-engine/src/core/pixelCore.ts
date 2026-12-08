@@ -52,6 +52,40 @@ export const mixRgb = (a: RGB, b: RGB, u: number): [number, number, number] => {
 export const mixCol = (a: number, b: number, u: number): number =>
   col(mixRgb(unpack(a), unpack(b), u));
 
+/**
+ * Darkens and gently desaturates a region (or full frame) toward a hue-shifted void tone
+ * so foreground focal metaphors, diff cards, and captions pop with high focal contrast.
+ */
+export function dimBackdrop(
+  buf: PixelBuf,
+  voidColor: ColorInput,
+  amount = 0.32,
+  rect?: { x: number; y: number; w: number; h: number }
+): void {
+  const vc = unpack(col(voidColor));
+  const t = clamp(amount, 0, 0.85);
+  const x0 = rect ? Math.max(0, Math.round(rect.x)) : 0;
+  const y0 = rect ? Math.max(0, Math.round(rect.y)) : 0;
+  const x1 = rect ? Math.min(buf.w, Math.round(rect.x + rect.w)) : buf.w;
+  const y1 = rect ? Math.min(buf.h, Math.round(rect.y + rect.h)) : buf.h;
+  for (let y = y0; y < y1; y++) {
+    const row = y * buf.w;
+    for (let x = x0; x < x1; x++) {
+      const idx = row + x;
+      const [r, g, b] = unpack(buf.px[idx]);
+      // Mild desaturation (~25%) + tint toward hue-shifted void (never #000000)
+      const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+      const dr = Math.round(r + (gray - r) * 0.25);
+      const dg = Math.round(g + (gray - g) * 0.25);
+      const db = Math.round(b + (gray - b) * 0.25);
+      const nr = Math.round(dr + (vc[0] - dr) * t);
+      const ng = Math.round(dg + (vc[1] - dg) * t);
+      const nb = Math.round(db + (vc[2] - db) * t);
+      buf.px[idx] = rgb(nr, ng, nb, 255);
+    }
+  }
+}
+
 // Ordered 4x4 Bayer matrix
 export const BAYER4 = new Float32Array(
   [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(

@@ -316,6 +316,45 @@ function makeKeycapPress() {
   return normalize(lowPass(out, 5000), 0.85);
 }
 
+// --- 1-Second Human OS Series Sound Logo (4-note ascending boot chime + soft pixel click) ---
+function makeHumanOsSoundLogo() {
+  const n = Math.floor(1.0 * SR);
+  const out = new Float32Array(n);
+  const noise = createLfsr(0x2100);
+  // Crisp opening pixel click (0.00 - 0.03s)
+  for (let i = 0; i < Math.floor(0.03 * SR); i++) {
+    const t = i / SR;
+    out[i] += noise() * Math.exp(-t * 150) * 0.35;
+  }
+  // 4-note warm ascending chiptune motif: C5 (72) -> E5 (76) -> G5 (79) -> B5 (83)
+  const notes = [
+    { m: 72, start: 0.05 },
+    { m: 76, start: 0.17 },
+    { m: 79, start: 0.29 },
+    { m: 83, start: 0.42 },
+  ];
+  notes.forEach(({ m, start }, idx) => {
+    const s0 = Math.floor(start * SR);
+    const freq = midiToHz(m);
+    const isLast = idx === notes.length - 1;
+    for (let i = s0; i < n; i++) {
+      const t = (i - s0) / SR;
+      const env = Math.min(1, t / 0.006) * Math.exp(-t * (isLast ? 3.8 : 9.0));
+      const tone =
+        pulseWave(t * freq, 0.25) * 0.35 +
+        triangleWave(t * freq * 0.5) * 0.25 +
+        Math.sin(2 * Math.PI * freq * t) * 0.4;
+      out[i] += tone * env * 0.55;
+    }
+  });
+  // Clean tail fade to 0 at 1.00s
+  const fadeStart = Math.floor(0.88 * SR);
+  for (let i = fadeStart; i < n; i++) {
+    out[i] *= (n - i) / (n - fadeStart);
+  }
+  return normalize(lowPass(out, 4800), 0.72);
+}
+
 // --- Lo-Fi Chiptune BGM (for cozy episodes) ---
 function makeLoFiChiptuneLoop() {
   const beatSec = 60 / 100;
@@ -450,6 +489,7 @@ const files = [
   ['brick_slam.wav', makeBrickSlam()],
   ['wall_shatter.wav', makeWallShatter()],
   ['keycap_press.wav', makeKeycapPress()],
+  ['human_os_logo.wav', makeHumanOsSoundLogo()],
   ['bgm_lofi_chip.wav', makeLoFiChiptuneLoop()],
   ['bgm_boss_chiptune.wav', makeBossChiptuneLoop()],
 ];

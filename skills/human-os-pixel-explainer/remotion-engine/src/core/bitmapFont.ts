@@ -87,6 +87,8 @@ const GLYPHS: Record<string, readonly string[]> = {
   '<': ['...#.', '..#..', '.#...', '#....', '.#...', '..#..', '...#.'],
   '*': ['.....', '#.#.#', '.###.', '#####', '.###.', '#.#.#', '.....'],
   '&': ['.##..', '#..#.', '.##..', '#.#.#', '#..#.', '#..#.', '.##.#'],
+  '$': ['..#..', '.####', '#.#..', '.###.', '..#.#', '####.', '..#..'],
+  '|': ['..#..', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
 };
 
 export const GLYPH_W = 5;
@@ -108,6 +110,8 @@ export function drawBitmapText(
     scale?: number;
     shadowColor?: ColorInput;
     outlineColor?: ColorInput;
+    /** Logical pixel thickness of outline (defaults to 1 for crisp hi-bit legibility even at scale=2) */
+    outlineThickness?: number;
     align?: 'left' | 'center' | 'right';
     /** Optional dark pixel backing pill/scrim behind floating text for guaranteed legibility */
     plateBg?: ColorInput;
@@ -120,6 +124,7 @@ export function drawBitmapText(
   } = {}
 ): number {
   const sc = Math.max(1, Math.round(opt.scale ?? 1));
+  const outTh = Math.max(1, Math.round(opt.outlineThickness ?? (sc > 1 ? 1 : sc)));
   const width = measureText(text, sc);
   const height = GLYPH_H * sc;
   let startX = Math.round(x);
@@ -129,13 +134,13 @@ export function drawBitmapText(
 
   // Guaranteed readability backing plate / semi-opaque dark scrim pill
   if (opt.plateBg !== undefined) {
-    const padX = opt.platePadX ?? (sc > 1 ? 6 : 4);
-    const padY = opt.platePadY ?? (sc > 1 ? 4 : 2);
+    const padX = opt.platePadX ?? (sc > 1 ? 5 : 4);
+    const padY = opt.platePadY ?? (sc > 1 ? 3 : 2);
     const px = startX - padX;
     const py = startY - padY;
     const pw = width + padX * 2;
     const ph = height + padY * 2;
-    const alpha = opt.plateAlpha ?? 0.86;
+    const alpha = opt.plateAlpha ?? 0.88;
     if (alpha >= 0.98) {
       buf.rect(px + 1, py, pw - 2, ph, opt.plateBg);
       buf.rect(px, py + 1, pw, ph - 2, opt.plateBg);
@@ -170,16 +175,16 @@ export function drawBitmapText(
     const glyph = GLYPHS[ch] ?? GLYPHS[ch.toUpperCase()] ?? GLYPHS[' '];
     if (opt.outlineColor !== undefined) {
       // Full 8-neighbor crisp dark pixel outline for 100% legibility over any background
-      plot(cx - sc, startY - sc, glyph, opt.outlineColor);
-      plot(cx, startY - sc, glyph, opt.outlineColor);
-      plot(cx + sc, startY - sc, glyph, opt.outlineColor);
-      plot(cx - sc, startY, glyph, opt.outlineColor);
-      plot(cx + sc, startY, glyph, opt.outlineColor);
-      plot(cx - sc, startY + sc, glyph, opt.outlineColor);
-      plot(cx, startY + sc, glyph, opt.outlineColor);
-      plot(cx + sc, startY + sc, glyph, opt.outlineColor);
+      plot(cx - outTh, startY - outTh, glyph, opt.outlineColor);
+      plot(cx, startY - outTh, glyph, opt.outlineColor);
+      plot(cx + outTh, startY - outTh, glyph, opt.outlineColor);
+      plot(cx - outTh, startY, glyph, opt.outlineColor);
+      plot(cx + outTh, startY, glyph, opt.outlineColor);
+      plot(cx - outTh, startY + outTh, glyph, opt.outlineColor);
+      plot(cx, startY + outTh, glyph, opt.outlineColor);
+      plot(cx + outTh, startY + outTh, glyph, opt.outlineColor);
     } else if (opt.shadowColor !== undefined) {
-      plot(cx + sc, startY + sc, glyph, opt.shadowColor);
+      plot(cx + outTh, startY + outTh, glyph, opt.shadowColor);
     }
     plot(cx, startY, glyph, color);
     cx += CHAR_ADVANCE * sc;
@@ -229,4 +234,158 @@ export function wrapBitmapText(text: string, maxCharsPerLine: number): string[] 
   }
   if (current) lines.push(current);
   return lines;
+}
+
+const DEBUFF_WORDS = new Set([
+  'bug', 'bugs', 'drain', 'drains', 'draining', 'residue', 'awful', 'wall', 'fear',
+  'shame', 'guilt', 'crash', 'tax', 'trap', 'debuff', 'leak', 'frozen', 'stuck',
+  'overload', 'friction', 'panic', 'lazy', 'broken', 'costs', 'steals', 'loss', 'block',
+]);
+const BUFF_WORDS = new Set([
+  'patch', 'flow', 'clear', 'clears', 'reset', 'plan', 'buff', 'start', 'win',
+  'shatter', 'shatters', 'done', 'park', 'parked', 'save', 'focus', 'clarity', 'free', 'fix',
+]);
+const WARN_WORDS = new Set([
+  'wait', 'warning', 'loop', 'loops', 'alert', 'still', 'secret', 'catch', 'twist', 'boss', 'not',
+]);
+const INFO_WORDS = new Set([
+  'brain', 'os', 'ram', 'if', 'then', 'switch', 'tab', 'tabs', 'study', 'science', 'seconds', 'sec', '60s',
+]);
+
+export function classifyKeywordSemantic(word: string): 'debuff' | 'buff' | 'warning' | 'info' | 'neutral' {
+  const clean = word.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!clean) return 'neutral';
+  if (DEBUFF_WORDS.has(clean)) return 'debuff';
+  if (BUFF_WORDS.has(clean)) return 'buff';
+  if (WARN_WORDS.has(clean)) return 'warning';
+  if (INFO_WORDS.has(clean)) return 'info';
+  return 'neutral';
+}
+
+/**
+ * Mobile-first large Karaoke Caption Renderer (v2.1):
+ * - Renders at scale=2 (14 logical px = 56px physical + outline = 64px, ~1.8x legacy 36px!)
+ * - Wraps cleanly to 16-18 characters per line inside SAFE_ZONE_270 (w <= 214px)
+ * - Highlights the currently spoken word (word-by-word karaoke) AND applies fixed semantic
+ *   keyword colors (coral=debuff, mint=buff, amber=warning, cyan=info) on a high-contrast dark plate.
+ */
+export function drawKaraokeCaption(
+  buf: PixelBuf,
+  text: string,
+  progress: number, // 0..1 across beat speech duration
+  opt: {
+    cx: number;
+    bottomY: number;
+    maxWidth?: number;
+    maxCharsPerLine?: number;
+    scale?: number;
+    mode?: 'karaoke' | 'typewriter';
+    colors: {
+      base: ColorInput;
+      active: ColorInput;
+      debuff: ColorInput;
+      buff: ColorInput;
+      warning: ColorInput;
+      info: ColorInput;
+      outline: ColorInput;
+      plateBg: ColorInput;
+      plateBorder: ColorInput;
+    };
+  }
+): { x: number; y: number; w: number; h: number } {
+  const sc = Math.max(1, Math.round(opt.scale ?? 2));
+  // At scale=2 (12px/char), 16 chars = 190px + 12px padding = 202px (comfortably inside 214px safe zone!)
+  const maxChars = opt.maxCharsPerLine ?? (sc >= 2 ? 16 : 24);
+  const mode = opt.mode ?? 'karaoke';
+  const lines = wrapBitmapText(text, maxChars).slice(0, 3);
+  if (lines.length === 0) return { x: opt.cx, y: opt.bottomY, w: 0, h: 0 };
+
+  const allWords = lines.flatMap((ln) => ln.split(' ').filter(Boolean));
+  const totalWords = Math.max(1, allWords.length);
+  const clampedP = Math.max(0, Math.min(1, progress));
+  const activeWordIdx = Math.min(totalWords - 1, Math.floor(clampedP * totalWords));
+  const visibleCharsTotal = Math.max(2, Math.floor(clampedP * text.length));
+
+  const lineH = GLYPH_H * sc + (sc >= 2 ? 5 : 4);
+  const longestW = Math.max(...lines.map((l) => measureText(l, sc)), 48);
+  const padX = 6;
+  const padY = 5;
+  const maxW = opt.maxWidth ?? 214;
+  const boxW = Math.min(maxW, longestW + padX * 2);
+  const boxH = lines.length * lineH - (sc >= 2 ? 3 : 2) + padY * 2;
+
+  const bx = Math.max(14, Math.min(228 - boxW, Math.round(opt.cx - boxW / 2)));
+  const by = Math.max(68, Math.min(374 - boxH, Math.round(opt.bottomY - boxH)));
+
+  // High-contrast dark pixel plate + crisp border
+  buf.rect(bx + 1, by, boxW - 2, boxH, opt.colors.plateBg);
+  buf.rect(bx, by + 1, boxW, boxH - 2, opt.colors.plateBg);
+  buf.rect(bx + 1, by, boxW - 2, 1, opt.colors.plateBorder);
+  buf.rect(bx + 1, by + boxH - 1, boxW - 2, 1, opt.colors.plateBorder);
+  buf.rect(bx, by + 1, 1, boxH - 2, opt.colors.plateBorder);
+  buf.rect(bx + boxW - 1, by + 1, 1, boxH - 2, opt.colors.plateBorder);
+
+  const spaceW = CHAR_ADVANCE * sc;
+  let globalWordIdx = 0;
+  let charBudget = visibleCharsTotal;
+
+  lines.forEach((line, lIdx) => {
+    const lineW = measureText(line, sc);
+    let drawX = Math.round(bx + (boxW - lineW) / 2);
+    const drawY = by + padY + lIdx * lineH;
+
+    if (mode === 'typewriter') {
+      if (charBudget <= 0) return;
+      const slice = line.slice(0, charBudget);
+      charBudget -= line.length + 1;
+      drawBitmapText(buf, drawX, drawY, slice, opt.colors.base, {
+        scale: sc,
+        outlineColor: opt.colors.outline,
+        outlineThickness: 1,
+      });
+      return;
+    }
+
+    const words = line.split(' ').filter(Boolean);
+    for (let wIdx = 0; wIdx < words.length; wIdx++) {
+      const word = words[wIdx];
+      const isActive = globalWordIdx === activeWordIdx;
+      const isPast = globalWordIdx < activeWordIdx;
+      const sem = classifyKeywordSemantic(word);
+      const semCol =
+        sem === 'debuff'
+          ? opt.colors.debuff
+          : sem === 'buff'
+            ? opt.colors.buff
+            : sem === 'warning'
+              ? opt.colors.warning
+              : sem === 'info'
+                ? opt.colors.info
+                : null;
+
+      let wordCol = opt.colors.base;
+      if (isActive) {
+        wordCol = semCol ?? opt.colors.active;
+      } else if (semCol && isPast) {
+        wordCol = semCol;
+      } else if (semCol) {
+        wordCol = semCol;
+      }
+
+      // Subtle active word highlight bar underneath active spoken word
+      const ww = measureText(word, sc);
+      if (isActive) {
+        buf.rect(drawX - 1, drawY + GLYPH_H * sc + 1, ww + 2, 2, wordCol);
+      }
+      drawBitmapText(buf, drawX, drawY - (isActive ? 1 : 0), word, wordCol, {
+        scale: sc,
+        outlineColor: opt.colors.outline,
+        outlineThickness: 1,
+      });
+      drawX += ww + spaceW;
+      globalWordIdx++;
+    }
+  });
+
+  return { x: bx, y: by, w: boxW, h: boxH };
 }

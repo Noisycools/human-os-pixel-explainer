@@ -62,20 +62,21 @@ export interface PixelPalette {
 const RAW_PALETTES: Record<CorePaletteId, PixelPalette> = {
   'cozy-midnight-desk': {
     id: 'cozy-midnight-desk',
-    void: col('#141122'),
-    ink: col('#1d1832'),
-    shadow: col('#282245'),
-    panelBg: col('#1c1730'),
-    panelBorder: col('#5c5288'),
-    panelHighlight: col('#978ec2'),
-    skyTop: col('#141122'),
-    skyMid: col('#1f1c3b'),
-    skyLow: col('#332b59'),
-    skyGlow: col('#52457a'),
-    wallDark: col('#2b2547'),
-    wallMid: col('#3c345e'),
-    wallLight: col('#51487a'),
-    wallTrim: col('#6c6299'),
+    // v2.1: Lifted dark shadow floor (+4-7% luma) to resist TikTok/Reels H.264 macro-blocking
+    void: col('#1a152b'),
+    ink: col('#251f3e'),
+    shadow: col('#322b54'),
+    panelBg: col('#231d3a'),
+    panelBorder: col('#685e96'),
+    panelHighlight: col('#a49bd1'),
+    skyTop: col('#1a152b'),
+    skyMid: col('#262247'),
+    skyLow: col('#3a3166'),
+    skyGlow: col('#5b4d87'),
+    wallDark: col('#373059'),
+    wallMid: col('#494073'),
+    wallLight: col('#5f558c'),
+    wallTrim: col('#7a70ab'),
     woodDark: col('#2d1e2b'),
     woodMid: col('#4a2d36'),
     woodLight: col('#734241'),
@@ -419,3 +420,28 @@ export function getCorePalette(
   }
   return patched;
 }
+
+/** Semantic color roles fixed across all episodes (always paired with redundant icons/shapes) */
+export type SemanticRole = 'debuff' | 'buff' | 'warning' | 'info';
+
+export function getSemanticColors(pal: PixelPalette, role: SemanticRole): {
+  main: number;
+  light: number;
+  dark: number;
+  symbol: string;
+} {
+  switch (role) {
+    case 'debuff':
+      return { main: pal.dangerBright, light: pal.dangerLight, dark: pal.dangerDark, symbol: 'v' };
+    case 'buff':
+      return { main: pal.successBright, light: pal.successLight, dark: pal.successDark, symbol: '^' };
+    case 'warning':
+      return { main: pal.accentBright, light: pal.accentCore, dark: pal.accentDeep, symbol: '!' };
+    case 'info':
+      return { main: pal.cyanBright, light: pal.cyanCore, dark: pal.cyanDeep, symbol: '>' };
+  }
+}
+
+/** Compatibility alias so legacy modules share the single unified 7-palette core */
+export type HumanOsPalette = PixelPalette;
+export const getPalette = getCorePalette;

@@ -17,6 +17,14 @@ const SFX_DEFAULT_VOLUMES: Record<string, number> = {
   level_up_arpeggio: 0.55,
   quest_complete: 0.52,
   ui_click: 0.35,
+  boss_roar: 0.62,
+  battle_flash: 0.58,
+  cursor_move: 0.4,
+  cursor_reject: 0.62,
+  brick_slam: 0.55,
+  wall_shatter: 0.66,
+  keycap_press: 0.58,
+  human_os_logo: 0.45,
 };
 
 export const EpisodeAudio: React.FC<EpisodeAudioProps> = ({
@@ -30,18 +38,35 @@ export const EpisodeAudio: React.FC<EpisodeAudioProps> = ({
   const bgmBaseVol = hasVo
     ? episode.meta.bgmVolume * 0.58
     : episode.meta.bgmVolume;
+  const loopEnabled = Boolean(episode.loop?.enabled);
+
+  // Collect optional 0.3s pre-reveal silent pause windows across beats
+  const silentWindows = timings
+    .filter((t) => (t.beat.silentPauseBeforeSec ?? 0) > 0)
+    .map((t) => {
+      const pauseFrames = Math.round((t.beat.silentPauseBeforeSec ?? 0) * fps);
+      return {
+        start: Math.max(0, t.startFrame - pauseFrames),
+        end: t.startFrame,
+      };
+    });
 
   return (
     <>
-      {/* Cozy lo-fi chiptune BGM loop with smooth intro fade-in and loopable fade-out */}
+      {/* Chiptune BGM loop with seamless loop seam & pre-reveal breath ducking */}
       {bgmBaseVol > 0 && (
         <Audio
           src={staticFile(bgmFile)}
           loop
           volume={(f) => {
-            const fadeIn = Math.min(1, f / 18);
-            const fadeOut = Math.min(1, Math.max(0, (totalFrames - f) / 24));
-            return bgmBaseVol * fadeIn * fadeOut;
+            // Loop-friendly micro-ramp (4f instead of long fade-out) prevents audible drop at seam
+            const fadeIn = loopEnabled ? Math.min(1, (f + 1) / 4) : Math.min(1, f / 18);
+            const fadeOut = loopEnabled
+              ? Math.min(1, Math.max(0.25, (totalFrames - f) / 6))
+              : Math.min(1, Math.max(0, (totalFrames - f) / 24));
+            const inSilentBreath = silentWindows.some((w) => f >= w.start && f < w.end);
+            const breathMult = inSilentBreath ? 0.08 : 1;
+            return bgmBaseVol * fadeIn * fadeOut * breathMult;
           }}
         />
       )}
@@ -56,6 +81,7 @@ export const EpisodeAudio: React.FC<EpisodeAudioProps> = ({
         const explicitCues = beat.sfx.map((cue, idx) => {
           const from = startFrame + Math.round(cue.atSec * fps);
           const vol = cue.volume ?? SFX_DEFAULT_VOLUMES[cue.cue] ?? 0.45;
+          if (from >= totalFrames - 2) return null;
           return (
             <Sequence
               key={`${beat.id}-sfx-${idx}`}
@@ -81,7 +107,7 @@ export const EpisodeAudio: React.FC<EpisodeAudioProps> = ({
             from={Math.max(0, dialStart + off)}
             durationInFrames={8}
           >
-            <Audio src={staticFile('audio/typewriter_blip.wav')} volume={0.18} />
+            <Audio src={staticFile('audio/typewriter_blip.wav')} volume={0.16} />
           </Sequence>
         ));
 

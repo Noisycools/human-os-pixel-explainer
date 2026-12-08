@@ -8,6 +8,9 @@ export type RigAction =
   | 'run_dash'
   | 'sitting_slumped'
   | 'doomscrolling_bed_or_couch'
+  | 'staring_blank_screen'
+  | 'opening_new_tab'
+  | 'checking_clock'
   | 'slump_melt'
   | 'frantic_typing'
   | 'jump_arc'
@@ -15,7 +18,15 @@ export type RigAction =
   | 'slam_desk'
   | 'celebrate_victory';
 
-export type RigMood = 'neutral' | 'focus' | 'shock' | 'determined' | 'happy' | 'tired';
+export type RigMood =
+  | 'neutral'
+  | 'focus'
+  | 'shock'
+  | 'determined'
+  | 'happy'
+  | 'tired'
+  | 'startled_shock'
+  | 'relief_exhale';
 
 export interface RigDrawOpts {
   action: RigAction;
@@ -76,7 +87,10 @@ export function drawLayeredCharacter(
   } = opts;
 
   const isSeated =
-    action === 'sitting_slumped' || action === 'doomscrolling_bed_or_couch';
+    action === 'sitting_slumped' ||
+    action === 'doomscrolling_bed_or_couch' ||
+    action === 'staring_blank_screen' ||
+    action === 'opening_new_tab';
 
   const isMovingAction =
     action === 'walk_cycle' ||
@@ -179,6 +193,27 @@ export function drawLayeredCharacter(
     torsoLean = 3;
     headDx += 3;
     headDy += 3 + breath;
+  } else if (action === 'staring_blank_screen') {
+    // Frozen stare at blank screen: subtle slow breath, slight forward lean, hovering hands
+    const breath = [0, 0, 0, 1][tick % 4];
+    bodyBob = breath;
+    torsoLean = 2;
+    headDx += 2;
+    headDy += 1;
+  } else if (action === 'opening_new_tab') {
+    // Rapid micro-click twitch leaning into bright multi-tab glare
+    const clickTwitch = tick % 3 === 0 ? 1 : 0;
+    bodyBob = clickTwitch;
+    torsoLean = 3;
+    headDx += 2 + clickTwitch;
+    headDy += 1;
+  } else if (action === 'checking_clock') {
+    // Glancing up/sideways at ticking clock or wrist watch with nervous micro-shift
+    const glance = [0, 1, 1, 0][tick % 4];
+    bodyBob = 0;
+    torsoLean = -1;
+    headDx += 1 + glance;
+    headDy -= 1;
   } else if (action === 'slump_melt') {
     const p = Math.min(5, tick % 6);
     squash = Math.min(3, Math.floor(p / 2));
@@ -232,6 +267,19 @@ export function drawLayeredCharacter(
     squash = hops[p] > 0 ? 2 : 0;
     armL = -9 + (p % 2);
     armR = -9 - (p % 2);
+  }
+
+  // 2-3 frame micro-expression reactive offsets (`startled_shock` & `relief_exhale`)
+  const microFrame3 = Math.floor(frame / 2) % 3;
+  if (mood === 'startled_shock') {
+    // 3-frame snappy startle pop: snap up -> slight recoil -> tense settle
+    const popY = microFrame3 === 0 ? -2 : microFrame3 === 1 ? -1 : 0;
+    headDy += popY;
+    torsoLean -= microFrame3 === 0 ? 2 : 1;
+  } else if (mood === 'relief_exhale') {
+    // 3-frame warm exhale drop: shoulders soften & lower gently
+    bodyBob += microFrame3 === 0 ? 0 : 1;
+    headDy += microFrame3 >= 1 ? 1 : 0;
   }
 
   // Audio-reactive subtle talk/bounce micro-offset
@@ -362,6 +410,31 @@ export function drawLayeredCharacter(
     const feedShift = (frame % 12) >> 1;
     sp.rect(phoneX + 4, phoneY + 1 + (feedShift % 4), 2, 1, pal.textWhite);
     sp.rect(phoneX + 4, phoneY + 4 + (feedShift % 3), 2, 1, pal.accentCore);
+  } else if (action === 'staring_blank_screen') {
+    // Hands hovering frozen above invisible keyboard + glowing blank screen card in front
+    sp.rect(tx + 12, torsoY + 6, 9, 4, pal.outfitLight);
+    sp.rect(tx + 20, torsoY + 7, 4, 3, pal.skinLight);
+    // Miniature blank bright screen glow slab in front of face
+    sp.rect(tx + 23, torsoY - 4, 5, 13, pal.void);
+    sp.rect(tx + 24, torsoY - 3, 3, 11, pal.textWhite);
+    if (Math.floor(frame / 12) % 2 === 0) {
+      sp.rect(tx + 25, torsoY - 1, 1, 3, pal.cyanMid); // blinking empty text cursor!
+    }
+  } else if (action === 'opening_new_tab') {
+    // Rapid clicking arm twitch + mini tab popups
+    const click = tick % 2;
+    sp.rect(tx + 10, torsoY + 5, 9, 4, pal.outfitLight);
+    sp.rect(tx + 18, torsoY + 6 + click, 4, 3, pal.skinLight);
+    sp.rect(tx + 22, torsoY + 7, 4, 2, pal.panelHighlight); // pixel mouse
+    // Tiny multiplying tab spark icons hovering right of face
+    sp.rect(tx + 22, torsoY - 6 - click, 6, 4, pal.cyanBright);
+    sp.rect(tx + 24, torsoY - 11 + click, 6, 4, pal.accentBright);
+  } else if (action === 'checking_clock') {
+    // Left arm lifted checking wrist watch, right arm tense at side
+    sp.rect(tx - 3, torsoY + 3, 4, 10, pal.outfitDark);
+    sp.rect(tx + 12, torsoY + 2, 7, 4, pal.outfitLight);
+    sp.rect(tx + 17, torsoY + 1, 4, 4, pal.skinLight);
+    sp.rect(tx + 18, torsoY, 3, 3, pal.accentBright); // glowing watch dial
   } else if (action === 'sitting_slumped') {
     // Relaxed slumped arms resting on lap & armrest
     sp.rect(tx - 3, torsoY + 4, 4, 9, pal.outfitDark);
@@ -397,21 +470,26 @@ export function drawLayeredCharacter(
   sp.pset(hx - 9, hy, pal.accentCore);
   sp.rect(hx - 8, hy - 10, 16, 1, pal.accentDeep);
 
-  // Cyan screen glow cast onto face & upper hoodie during doomscrolling!
-  if (action === 'doomscrolling_bed_or_couch') {
+  // Cyan screen glow cast onto face & upper hoodie during doomscrolling / blank screen / tabbing!
+  if (
+    action === 'doomscrolling_bed_or_couch' ||
+    action === 'staring_blank_screen' ||
+    action === 'opening_new_tab'
+  ) {
+    const glowCol = action === 'staring_blank_screen' ? pal.textWhite : pal.cyanCore;
     for (let gy = hy - 3; gy <= hy + 9; gy++) {
       for (let gx = hx + 2; gx <= hx + 10; gx++) {
         const cur = sp.get(gx, gy);
-        if ((cur >>> 24) > 0 && bayer(gx, gy) < 0.62) {
-          sp.pset(gx, gy, mixCol(cur, pal.cyanCore, 0.42));
+        if ((cur >>> 24) > 0 && bayer(gx, gy) < 0.56) {
+          sp.pset(gx, gy, mixCol(cur, glowCol, 0.38));
         }
       }
     }
     for (let gy = torsoY; gy <= torsoY + 10; gy++) {
       for (let gx = tx + 11; gx <= tx + 18; gx++) {
         const cur = sp.get(gx, gy);
-        if ((cur >>> 24) > 0 && bayer(gx, gy) < 0.45) {
-          sp.pset(gx, gy, mixCol(cur, pal.cyanBright, 0.35));
+        if ((cur >>> 24) > 0 && bayer(gx, gy) < 0.4) {
+          sp.pset(gx, gy, mixCol(cur, pal.cyanBright, 0.3));
         }
       }
     }
@@ -436,13 +514,26 @@ export function drawLayeredCharacter(
       sp.rect(hx - 2, eyeY + 2, 3, 1, pal.skinShadow);
       sp.rect(hx + 4, eyeY + 2, 3, 1, pal.skinShadow);
     }
-  } else if (mood === 'shock') {
+  } else if (mood === 'shock' || mood === 'startled_shock') {
     sp.rect(hx - 2, eyeY - 1, 3, 4, pal.textWhite);
     sp.rect(hx + 4, eyeY - 1, 3, 4, pal.textWhite);
     sp.pset(hx - 1, eyeY + 1, pal.void);
     sp.pset(hx + 5, eyeY + 1, pal.void);
-    sp.rect(hx - 2, eyeY - 3, 3, 1, pal.hairDark);
-    sp.rect(hx + 4, eyeY - 3, 3, 1, pal.hairDark);
+    sp.rect(hx - 2, eyeY - 3 - (mood === 'startled_shock' && microFrame3 === 0 ? 1 : 0), 3, 1, pal.hairDark);
+    sp.rect(hx + 4, eyeY - 3 - (mood === 'startled_shock' && microFrame3 === 0 ? 1 : 0), 3, 1, pal.hairDark);
+  } else if (mood === 'relief_exhale') {
+    // Warm soft closed curved eyes
+    sp.pset(hx - 2, eyeY + 1, pal.void);
+    sp.pset(hx - 1, eyeY + 2, pal.void);
+    sp.pset(hx, eyeY + 1, pal.void);
+    sp.pset(hx + 4, eyeY + 1, pal.void);
+    sp.pset(hx + 5, eyeY + 2, pal.void);
+    sp.pset(hx + 6, eyeY + 1, pal.void);
+    // Tiny animated pixel exhale puff floating from mouth over 3 frames
+    const puffX = hx + 9 + microFrame3 * 2;
+    const puffY = hy + 6 - microFrame3;
+    sp.rect(puffX, puffY, 3, 2, pal.textWhite);
+    if (microFrame3 > 0) sp.pset(puffX + 3, puffY - 1, pal.cyanCore);
   } else if (mood === 'determined') {
     sp.rect(hx - 2, eyeY, 2, 2, pal.void);
     sp.pset(hx - 2, eyeY, pal.textWhite);
@@ -466,10 +557,10 @@ export function drawLayeredCharacter(
 
   // Mouth
   const my = hy + 6;
-  if (mood === 'shock') {
+  if (mood === 'shock' || mood === 'startled_shock') {
     sp.rect(hx + 1, my, 4, 3, pal.dangerDark);
     sp.rect(hx + 2, my, 2, 1, pal.textWhite);
-  } else if (mood === 'happy') {
+  } else if (mood === 'happy' || mood === 'relief_exhale') {
     sp.rect(hx, my, 5, 2, pal.dangerMid);
     sp.rect(hx + 1, my, 3, 1, pal.textWhite);
   } else if (mood === 'determined') {

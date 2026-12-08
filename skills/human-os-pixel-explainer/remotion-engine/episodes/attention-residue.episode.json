@@ -1,0 +1,407 @@
+{
+  "meta": {
+    "id": "attention-residue",
+    "title": "The 10-Second Tab Tax (Attention Residue)",
+    "fps": 30,
+    "pixelMode": "hibit",
+    "bgmPath": "audio/bgm_lofi_chip.wav",
+    "bgmVolume": 0.42,
+    "showSafeGuides": false,
+    "lang": "en"
+  },
+  "series": {
+    "episodeNo": 2,
+    "patchVersion": "PATCH v2.2",
+    "bestiary": ["RESIDUE_GHOST", "TAB_SLIME"]
+  },
+  "hook": {
+    "primaryId": "counterintuitive",
+    "variants": [
+      {
+        "id": "paradox",
+        "style": "paradox",
+        "text": "CLOSED THE TAB IN 8 SECONDS - YET LOST 20 MIN?"
+      },
+      {
+        "id": "counterintuitive",
+        "style": "counterintuitive",
+        "text": "A 10-SECOND TAB CHECK STEALS 20 MIN OF FOCUS"
+      },
+      {
+        "id": "shame-reframe",
+        "style": "shame-reframe",
+        "text": "NOT LAZY: YOUR BRAIN STILL HAS TAB 1 OPEN"
+      }
+    ]
+  },
+  "headlineHook": "A 10-SECOND TAB CHECK STEALS 20 MIN OF FOCUS",
+  "claims": [
+    {
+      "text": "Switching away from an unfinished task leaves attention residue that degrades performance on the next task.",
+      "evidence": "STRONG",
+      "source": "Leroy, S. (2009). Why is it so hard to do my work? The challenge of attention residue when switching between work tasks. Organizational Behavior and Human Decision Processes, 109(2), 168-181."
+    },
+    {
+      "text": "Making a specific plan for an unfulfilled goal eliminates intrusive thoughts and cognitive interference on unrelated tasks.",
+      "evidence": "STRONG",
+      "source": "Masicampo, E. J., & Baumeister, R. F. (2011). Consider It Done! Plan Making Can Eliminate the Cognitive Effects of Unfulfilled Goals. Journal of Personality and Social Psychology, 101(4), 667-683."
+    },
+    {
+      "text": "Concrete If-Then implementation intentions significantly improve goal initiation and execution (meta-analytic d ~ 0.65).",
+      "evidence": "STRONG",
+      "source": "Gollwitzer, P. M., & Sheeran, P. (2006). Implementation intentions and goal achievement: A meta-analysis of effects and processes. Advances in Experimental Social Psychology, 38, 69-119.",
+      "url": "https://doi.org/10.1016/S0065-2601(06)38002-1"
+    }
+  ],
+  "patch": {
+    "if": "you must switch tabs",
+    "then": "write 1 resume line first",
+    "durationSec": 30,
+    "promiseAtSec": 2.6,
+    "revealAtSec": 21.5,
+    "diff": [
+      {
+        "old": "Jump straight to Slack mid-draft",
+        "new": "IF switching -> write 1-line parking note"
+      }
+    ],
+    "statBefore": { "label": "FOCUS", "value": 24 },
+    "statAfter": { "label": "FOCUS", "value": 86 }
+  },
+  "captionMode": "karaoke",
+  "progressDevice": {
+    "enabled": true,
+    "label": "PATCH LOADING"
+  },
+  "reHookAtSec": 14.0,
+  "cta": {
+    "type": "choice-grid",
+    "prompt": "GUESS THE 30S FIX (2S):",
+    "options": ["CLOSE ALL", "1-LINE NOTE", "MUTE PHONE"],
+    "countdownSec": 2.0,
+    "correctIndex": 1,
+    "commentPrompt": "YOUR DEBUFF TODAY: 1 / 2 / 3?"
+  },
+  "loop": {
+    "enabled": true,
+    "seamCheck": true
+  },
+  "beats": [
+    {
+      "id": "beat-1-hook",
+      "durationSec": 3.5,
+      "sceneType": "biome",
+      "biome": "cozy_desk_hallway",
+      "palette": "cozy-midnight-desk",
+      "weather": "rain",
+      "transitionIn": "none",
+      "cameraPanX": 4,
+      "dimBackdrop": 0.24,
+      "showHeadlineHook": true,
+      "useLayeredRig": true,
+      "protagonist": {
+        "pose": "staring_blank_screen",
+        "mood": "startled_shock",
+        "facing": "right"
+      },
+      "hud": {
+        "stats": [],
+        "floatingTexts": [
+          { "text": "-38 FOCUS", "x": 168, "y": 196, "atSec": 0.8, "style": "damage" },
+          { "text": "PATCH <60S", "x": 122, "y": 182, "atSec": 2.2, "style": "xp" }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "60s focus patch loading now.",
+          "portraitMood": "tired",
+          "startAtSec": 0.35,
+          "charsPerSec": 14
+        }
+      },
+      "hitStopAtSec": [0.8],
+      "sfx": [
+        { "cue": "human_os_logo", "atSec": 0.05, "volume": 0.42 },
+        { "cue": "debuff_hit", "atSec": 0.8, "volume": 0.52 },
+        { "cue": "ui_click", "atSec": 2.2, "volume": 0.42 }
+      ]
+    },
+    {
+      "id": "beat-2-shame-reframe",
+      "durationSec": 4.5,
+      "sceneType": "biome",
+      "biome": "cozy_desk_hallway",
+      "palette": "cozy-midnight-desk",
+      "weather": "rain",
+      "transitionIn": "none",
+      "cameraPanX": -4,
+      "dimBackdrop": 0.2,
+      "useLayeredRig": true,
+      "protagonist": {
+        "pose": "opening_new_tab",
+        "mood": "tired",
+        "facing": "right"
+      },
+      "hud": {
+        "stats": [
+          { "key": "focus", "label": "FOCUS", "from": 78, "to": 32, "color": "focus", "hitAtSec": 0.6 }
+        ],
+        "statusBadge": {
+          "kind": "debuff",
+          "title": "DEBUFF: TAB TAX",
+          "subtitle": "Not broken - OS switching bug",
+          "appearAtSec": 1.6
+        },
+        "floatingTexts": [
+          { "text": "+1 SLACK PING", "x": 162, "y": 192, "atSec": 0.5, "style": "alert" },
+          { "text": "-46 FOCUS", "x": 126, "y": 204, "atSec": 3.1, "style": "damage" }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "Not broken: one 8s Slack check stalled you.",
+          "portraitMood": "tired",
+          "startAtSec": 0.15,
+          "charsPerSec": 14
+        }
+      },
+      "hitStopAtSec": [0.6],
+      "sfx": [
+        { "cue": "ui_click", "atSec": 0.5, "volume": 0.44 },
+        { "cue": "stat_drain", "atSec": 1.6, "volume": 0.48 },
+        { "cue": "cursor_move", "atSec": 3.0, "volume": 0.38 }
+      ]
+    },
+    {
+      "id": "beat-3-lived-example",
+      "durationSec": 5.5,
+      "sceneType": "biome",
+      "biome": "subway_rain_street",
+      "palette": "subway-neon-rain",
+      "weather": "rain",
+      "transitionIn": "horizontal_wipe",
+      "cameraPanX": 8,
+      "dimBackdrop": 0.22,
+      "useLayeredRig": true,
+      "protagonist": {
+        "pose": "checking_clock",
+        "mood": "tired",
+        "facing": "right"
+      },
+      "hud": {
+        "stats": [
+          { "key": "focus", "label": "FOCUS", "from": 32, "to": 24, "color": "focus", "hitAtSec": 1.2 },
+          { "key": "stamina", "label": "RAM FREE", "from": 64, "to": 28, "color": "stamina", "hitAtSec": 2.4 }
+        ],
+        "floatingTexts": [
+          { "text": "12 MIN GONE", "x": 156, "y": 194, "atSec": 1.3, "style": "damage" },
+          { "text": "TAB 1 STUCK", "x": 112, "y": 188, "atSec": 3.6, "style": "alert" }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "Closed the chat, yet focus stayed stuck.",
+          "portraitMood": "tired",
+          "startAtSec": 0.2,
+          "charsPerSec": 12
+        }
+      },
+      "hitStopAtSec": [1.3],
+      "sfx": [
+        { "cue": "ui_click", "atSec": 0.4, "volume": 0.4 },
+        { "cue": "stat_drain", "atSec": 1.8, "volume": 0.46 },
+        { "cue": "debuff_hit", "atSec": 3.5, "volume": 0.45 }
+      ]
+    },
+    {
+      "id": "beat-4-brain-os-rehook",
+      "durationSec": 4.5,
+      "sceneType": "brain_os",
+      "biome": "brain_control_room",
+      "palette": "kernel-cyber-retro",
+      "weather": "cyber_grid",
+      "transitionIn": "crt_glitch",
+      "cameraPanX": 0,
+      "dimBackdrop": 0.18,
+      "reHookLabel": "WAIT: EVEN CLOSING TABS STICKS?",
+      "protagonist": {
+        "pose": "recoil_hit",
+        "mood": "startled_shock",
+        "facing": "right"
+      },
+      "brainModule": {
+        "type": "task_conveyor",
+        "intensity": 0.88,
+        "label": "ATTENTION RESIDUE",
+        "sublabel": "LEROY 2009"
+      },
+      "hud": {
+        "stats": [],
+        "floatingTexts": [
+          { "text": "RESIDUE BUG!", "x": 122, "y": 146, "atSec": 0.7, "style": "alert" },
+          { "text": "RAM SPLIT", "x": 162, "y": 170, "atSec": 2.4, "style": "damage" }
+        ],
+        "dialogue": {
+          "speaker": "KERNEL",
+          "text": "Leroy 2009: open tasks leave residue.",
+          "portraitMood": "shock",
+          "startAtSec": 0.2,
+          "charsPerSec": 13
+        }
+      },
+      "hitStopAtSec": [0.7],
+      "sfx": [
+        { "cue": "debuff_hit", "atSec": 0.5, "volume": 0.54 },
+        { "cue": "ui_click", "atSec": 1.8, "volume": 0.4 },
+        { "cue": "stat_drain", "atSec": 3.1, "volume": 0.44 }
+      ]
+    },
+    {
+      "id": "beat-5-predict-cta",
+      "durationSec": 3.5,
+      "sceneType": "biome",
+      "biome": "brain_control_room",
+      "palette": "kernel-cyber-retro",
+      "weather": "cyber_grid",
+      "transitionIn": "pixel_dissolve",
+      "cameraPanX": 0,
+      "dimBackdrop": 0.36,
+      "showChoiceGrid": true,
+      "silentPauseBeforeSec": 0.3,
+      "protagonist": {
+        "pose": "idle_hero",
+        "mood": "focus",
+        "facing": "right"
+      },
+      "hud": {
+        "stats": [],
+        "floatingTexts": [
+          { "text": "2S COUNTDOWN", "x": 120, "y": 168, "atSec": 0.4, "style": "alert" },
+          { "text": "#2 WINS!", "x": 120, "y": 166, "atSec": 2.1, "style": "xp" }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "Guess the 30s fix before timer hits zero:",
+          "portraitMood": "focus",
+          "startAtSec": 0.15,
+          "charsPerSec": 14
+        }
+      },
+      "hitStopAtSec": [],
+      "sfx": [
+        { "cue": "cursor_move", "atSec": 0.5, "volume": 0.42 },
+        { "cue": "cursor_move", "atSec": 1.2, "volume": 0.42 },
+        { "cue": "quest_complete", "atSec": 2.05, "volume": 0.55 }
+      ]
+    },
+    {
+      "id": "beat-6-patch-diff",
+      "durationSec": 5.0,
+      "sceneType": "biome",
+      "biome": "misty_mountain_path",
+      "palette": "golden-hour-study",
+      "weather": "golden_clouds",
+      "transitionIn": "iris_wipe",
+      "cameraPanX": 6,
+      "dimBackdrop": 0.32,
+      "showPatchDiff": true,
+      "silentPauseBeforeSec": 0.3,
+      "protagonist": {
+        "pose": "celebrate_victory",
+        "mood": "relief_exhale",
+        "facing": "right"
+      },
+      "hud": {
+        "stats": [],
+        "floatingTexts": [
+          { "text": "+62 FOCUS", "x": 162, "y": 120, "atSec": 1.1, "style": "xp" },
+          { "text": "PATCH READY!", "x": 122, "y": 122, "atSec": 2.8, "style": "levelup" }
+        ],
+        "dialogue": {
+          "speaker": "PATCH",
+          "text": "If switching: write 1 resume line first.",
+          "portraitMood": "happy",
+          "startAtSec": 0.2,
+          "charsPerSec": 12
+        }
+      },
+      "hitStopAtSec": [],
+      "sfx": [
+        { "cue": "keycap_press", "atSec": 0.45, "volume": 0.56 },
+        { "cue": "level_up_arpeggio", "atSec": 1.4, "volume": 0.58 },
+        { "cue": "buff_chime", "atSec": 3.0, "volume": 0.48 }
+      ]
+    },
+    {
+      "id": "beat-7-endcard",
+      "durationSec": 3.5,
+      "sceneType": "biome",
+      "biome": "misty_mountain_path",
+      "palette": "misty-mountain-dawn",
+      "weather": "golden_clouds",
+      "transitionIn": "none",
+      "cameraPanX": 8,
+      "dimBackdrop": 0.28,
+      "showEndCard": true,
+      "useLayeredRig": true,
+      "protagonist": {
+        "pose": "celebrate_victory",
+        "mood": "relief_exhale",
+        "facing": "right"
+      },
+      "hud": {
+        "stats": [
+          { "key": "focus", "label": "FOCUS", "from": 24, "to": 86, "color": "focus", "hitAtSec": 0.3, "regen": true }
+        ],
+        "floatingTexts": [
+          { "text": "+100 CLARITY", "x": 124, "y": 176, "atSec": 0.6, "style": "xp" },
+          { "text": "SAVE PATCH!", "x": 124, "y": 190, "atSec": 2.0, "style": "levelup" }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "A concrete plan tells your brain: parked.",
+          "portraitMood": "happy",
+          "startAtSec": 0.15,
+          "charsPerSec": 14
+        }
+      },
+      "hitStopAtSec": [],
+      "sfx": [
+        { "cue": "xp_coin", "atSec": 0.6, "volume": 0.48 },
+        { "cue": "buff_chime", "atSec": 1.9, "volume": 0.46 }
+      ]
+    },
+    {
+      "id": "beat-8-loop-bridge",
+      "durationSec": 3.0,
+      "sceneType": "biome",
+      "biome": "cozy_desk_hallway",
+      "palette": "cozy-midnight-desk",
+      "weather": "rain",
+      "transitionIn": "pixel_dissolve",
+      "cameraPanX": 4,
+      "dimBackdrop": 0.24,
+      "useLayeredRig": true,
+      "protagonist": {
+        "pose": "staring_blank_screen",
+        "mood": "neutral",
+        "facing": "right"
+      },
+      "hud": {
+        "stats": [],
+        "floatingTexts": [
+          { "text": "LOOP READY", "x": 156, "y": 196, "atSec": 0.9, "style": "xp" }
+        ],
+        "dialogue": {
+          "speaker": "HUMAN OS",
+          "text": "Park it first... or remember why:",
+          "portraitMood": "neutral",
+          "startAtSec": 0.15,
+          "charsPerSec": 14
+        }
+      },
+      "hitStopAtSec": [],
+      "sfx": [
+        { "cue": "ui_click", "atSec": 0.8, "volume": 0.36 },
+        { "cue": "human_os_logo", "atSec": 1.9, "volume": 0.35 }
+      ]
+    }
+  ]
+}
