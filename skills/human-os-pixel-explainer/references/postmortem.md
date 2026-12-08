@@ -37,12 +37,14 @@ Log the exact second of the steepest negative slope in `dropoff_sec` after the e
 - **Action:** Tighten Act 1 -> Act 2 handoff; replace abstract wording with a hyper-specific micro-moment (*"one 8-second Slack ping"*).
 
 ### Zone C: `40% – 55%` Mid-Video Valley (Act 3 Explanation Dip)
-- **Diagnosis:** The Brain OS explanation dragged, reading speed exceeded `17 CPS`, or there was no mid-video open loop.
+- **Diagnosis:** The mechanism explanation dragged, used unfamiliar jargon or stacked metaphors ("What does this mean?"), jumped to an unrelated biome, or lacked a mid-video open loop.
 - **Check:**
   - Did a clear **re-hook** land between `40%` and `50%`?
   - Did Act 3 exceed `~10` seconds without a visual state pivot or `crt_glitch` cutaway?
+  - Did every beat stay on **one everyday analogy** in plain English (zero unexplained `DIFF`, `KERNEL`, `DEBUFF`, `RAM SPLIT`, or raw `Author 2009` citations)?
+  - Did voiceover match the captions word-for-word without audio/text drift?
   - Were there micro-events at least every `1.5s`?
-- **Action:** Split long Act 3 beats into 2 shorter visual states, trim caption copy to `<= 14 CPS`, and move the `ChoiceGridPredict` 2-second countdown right into the mid-video valley.
+- **Action:** Replace abstract or technical terms with everyday physical imagery, split long Act 3 beats into 2 clear visual states, trim caption copy to `<= 14–16 CPS`, and ensure `ChoiceGridPredict` never quizzes an unexplained concept.
 
 ### Zone D: `75% – 90%` Premature Exit (Right Before Outro)
 - **Diagnosis:** Viewers felt the video was "wrapping up" (slow outro music fade, generic "follow for more", or patch revealed too early with filler afterward).

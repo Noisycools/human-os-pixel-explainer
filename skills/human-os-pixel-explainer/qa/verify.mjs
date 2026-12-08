@@ -5,9 +5,9 @@
  *
  * Usage:
  *   node qa/verify.mjs <video.mp4> [episode.json] [--block 4|6] [--thresholds <json>]
- *     [--max-cps 17] [--max-flashes 3] [--min-loop-sim 0.62] [--skip-compress]
+ *     [--max-cps 17] [--max-flashes 3] [--min-loop-sim 0.62] [--skip-compress] [--require-vo] [--allow-legacy]
  *
- * Enforces all 9 core pixel-craft checks PLUS 11 v2.1 checks (20 total):
+ * Enforces all 9 core pixel-craft checks, 11 v2.1 checks, PLUS 2 v2.2 clarity & VO-sync checks (22 total):
  *   Core 1-9:
  *     1. Exact 1080x1920 resolution, 30fps, valid short-form duration (14-62s)
  *     2. 6-keyframe stills + safe-zone-annotated contact sheet
@@ -29,7 +29,9 @@
  *    17. Focal Contrast (focal stage stands out clearly from background border)
  *    18. Visual Safety Flash Limit (<= 3 full-screen luminance flashes per second)
  *    19. Compression Resilience (~3.5 Mbps H.264 re-encode sharpness & anti-banding check)
- *    20. Semantic Color Consistency Lint (debuff/buff/warning/info + verified claims lint)
+ *    20. Semantic Color Consistency Lint (drain/gain/warning/info + verified claims lint)
+ *    21. Voiceover & Subtitle Sync Gate (word-for-word text match + beat timing containment)
+ *    22. Plain-Language Jargon & Caption Integrity Lint (Opsi A clarity + <=3 line wrap check)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,7 +45,7 @@ const require = createRequire(path.join(ENGINE_DIR, 'package.json'));
 const { PNG } = require('pngjs');
 
 const argv = process.argv.slice(2);
-const positional = argv.filter((a, i) => !a.startsWith('-') && !(i > 0 && argv[i - 1].startsWith('--') && !['--skip-compress'].includes(argv[i - 1])));
+const positional = argv.filter((a, i) => !a.startsWith('-') && !(i > 0 && argv[i - 1].startsWith('--') && !['--skip-compress', '--require-vo', '--allow-legacy'].includes(argv[i - 1])));
 const videoArg = positional[0];
 const episodeArg = positional[1] ?? null;
 
@@ -53,7 +55,7 @@ function getFlagValue(name) {
 }
 
 if (!videoArg) {
-  console.error('Usage: node qa/verify.mjs <video.mp4> [episode.json] [--block 4|6] [--max-cps 17] [--max-flashes 3] [--skip-compress]');
+  console.error('Usage: node qa/verify.mjs <video.mp4> [episode.json] [--block 4|6] [--max-cps 17] [--max-flashes 3] [--skip-compress] [--require-vo] [--allow-legacy]');
   process.exit(1);
 }
 
@@ -165,6 +167,8 @@ const blockFlag = getFlagValue('--block');
 const pixelMode = episode?.meta?.pixelMode ?? 'hibit';
 const blockSize = blockFlag ? parseInt(blockFlag, 10) : pixelMode === 'retro' ? 6 : 4;
 const skipCompress = argv.includes('--skip-compress');
+const requireVo = argv.includes('--require-vo');
+const allowLegacy = argv.includes('--allow-legacy');
 
 const qaDir = path.join(path.dirname(videoPath), `${path.basename(videoPath, '.mp4')}.qa`);
 fs.mkdirSync(qaDir, { recursive: true });
@@ -1211,6 +1215,172 @@ record(
   semanticErrors.length === 0
     ? `coral/mint/amber/cyan semantics + ${episode?.claims?.length ?? 0} verified claim(s) + Brain OS crt_glitch consistent`
     : semanticErrors.join('; ')
+);
+
+// ============================================================================
+// CHECK 21 (v2.2 #1): Voiceover & Subtitle Sync Gate
+// ============================================================================
+const voSlug =
+  episode?.meta?.id ??
+  path.basename(videoPath, '.mp4').replace(/-(paradox|counterintuitive|shame-reframe)$/, '');
+const timingManifestPath = path.join(ENGINE_DIR, 'public', 'audio', `vo_${voSlug}.timing.json`);
+const defaultVoWav = path.join(ENGINE_DIR, 'public', 'audio', `vo_${voSlug}.wav`);
+const configuredVoWav = episode?.meta?.voiceoverPath
+  ? path.join(ENGINE_DIR, 'public', episode.meta.voiceoverPath)
+  : defaultVoWav;
+const hasVoConfigured = Boolean(episode?.meta?.voiceoverPath) || fs.existsSync(timingManifestPath);
+const voErrors = [];
+let syncedSegCount = 0;
+let syncedWordCount = 0;
+
+if (hasVoConfigured || requireVo) {
+  if (!fs.existsSync(configuredVoWav)) {
+    voErrors.push(`missing voiceover WAV (${path.relative(ENGINE_DIR, configuredVoWav)})`);
+  }
+  if (!fs.existsSync(timingManifestPath)) {
+    voErrors.push(`missing timing manifest (${path.relative(ENGINE_DIR, timingManifestPath)})`);
+  } else {
+    const manifest = JSON.parse(fs.readFileSync(timingManifestPath, 'utf8'));
+    const normSync = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const segs = Array.isArray(manifest.segments) ? manifest.segments : [];
+    syncedSegCount = segs.length;
+
+    if (Array.isArray(episode?.beats)) {
+      let beatCursor = 0;
+      const fpsVal = episode.meta?.fps ?? 30;
+      const beatRanges = new Map();
+      for (const b of episode.beats) {
+        const dFrames = Math.max(15, Math.round(b.durationSec * fpsVal));
+        const startSec = beatCursor / fpsVal;
+        const endSec = (beatCursor + dFrames) / fpsVal;
+        beatRanges.set(b.id, { beat: b, startSec, endSec });
+        beatCursor += dFrames;
+      }
+
+      const segByBeat = new Map(segs.map((s) => [s.beatId ?? s.id, s]));
+      for (const [bId, info] of beatRanges.entries()) {
+        const capText = (info.beat.hud?.dialogue?.text ?? '').trim();
+        if (!capText) continue;
+        const seg = segByBeat.get(bId);
+        if (!seg) {
+          voErrors.push(`${bId}: missing VO cue in vo_${voSlug}.timing.json`);
+          continue;
+        }
+        if (normSync(seg.text) !== normSync(capText)) {
+          voErrors.push(`${bId}: VO text "${seg.text}" != caption "${capText}"`);
+        }
+        if (seg.startSec < info.startSec - 0.05 || seg.endSec > info.endSec + 0.08) {
+          voErrors.push(
+            `${bId}: VO cue (${seg.startSec.toFixed(2)}-${seg.endSec.toFixed(2)}s) exceeds beat window (${info.startSec.toFixed(2)}-${info.endSec.toFixed(2)}s)`
+          );
+        }
+        syncedWordCount += Array.isArray(seg.wordTimings) ? seg.wordTimings.length : 0;
+      }
+    }
+  }
+}
+
+record(
+  'Voiceover & Subtitle Sync Gate',
+  voErrors.length === 0,
+  voErrors.length === 0
+    ? hasVoConfigured || requireVo
+      ? `${syncedSegCount} beat VO cue(s) and ${syncedWordCount} word boundary(s) match captions word-for-word`
+      : 'No voiceover configured on this build (pass --require-vo for narrated episodes)'
+    : voErrors.join('; ')
+);
+
+// ============================================================================
+// CHECK 22 (v2.2 #2): Plain-Language Jargon & Caption Integrity Lint (Opsi A)
+// ============================================================================
+const jargonRules = [
+  { re: /\bDIFF\b/i, hint: 'DIFF (use "OLD VS NEW")' },
+  { re: /\bKERNEL\b/i, hint: 'KERNEL (use "MIND VIEW")' },
+  { re: /\bDAEMON\b/i, hint: 'DAEMON (use "background habit")' },
+  { re: /\.[Ee][Xx][Ee]\b|\.[Ss][Yy][Ss]\b/, hint: '.EXE/.SYS code extension' },
+  { re: /\bDEBUFF\b/i, hint: 'DEBUFF (use "trap" / "drain")' },
+  { re: /\bBUFF\b/i, hint: 'BUFF (use "boost" / "reset")' },
+  { re: /\bRAM\s+SPLIT\b/i, hint: 'RAM SPLIT (use "split focus")' },
+  { re: /\bTHERMAL\s+THROTTLE\b/i, hint: 'THERMAL THROTTLE' },
+  { re: /\bAVOIDANCE\s+LOAD\b/i, hint: 'AVOIDANCE LOAD' },
+  { re: /\bUNPARKED\b/i, hint: 'UNPARKED (use "unfinished")' },
+  { re: /\bBG_THREADS\b/i, hint: 'BG_THREADS' },
+];
+const clarityErrors = [];
+
+function scanJargon(label, txt) {
+  if (!txt) return;
+  for (const r of jargonRules) {
+    if (r.re.test(txt)) {
+      clarityErrors.push(`${label} uses jargon ${r.hint}`);
+    }
+  }
+}
+
+function wrapLineCount(txt, maxChars) {
+  const words = String(txt ?? '').trim().split(/\s+/).filter(Boolean);
+  let lines = 0;
+  let cur = '';
+  for (const w of words) {
+    if (!cur) cur = w;
+    else if (cur.length + 1 + w.length <= maxChars) cur += ' ' + w;
+    else {
+      lines++;
+      cur = w;
+    }
+  }
+  if (cur) lines++;
+  return lines;
+}
+
+if (episode) {
+  scanJargon('headlineHook', episode.headlineHook);
+  for (const hv of episode.hook?.variants ?? []) {
+    scanJargon(`hook.${hv.id}`, hv.text);
+  }
+  for (const d of episode.patch?.diff ?? []) {
+    scanJargon('patch.diff.old', d.old);
+    scanJargon('patch.diff.new', d.new);
+  }
+  if (episode.cta?.commentPrompt) {
+    scanJargon('cta.commentPrompt', episode.cta.commentPrompt);
+    if (/1\s*\/\s*2\s*\/\s*3/.test(episode.cta.commentPrompt) && (!episode.cta.options || episode.cta.options.length < 3)) {
+      clarityErrors.push('cta.commentPrompt asks "1 / 2 / 3" without 3 defined options');
+    }
+  }
+  const maxWrapChars = episode.meta?.lang === 'id' ? 15 : 16;
+  const citationRe = /\b[A-Z][a-z]+\s*(?:&|and)?\s*(?:[A-Z][a-z]+\s*)?(?:19|20)\d{2}\b/;
+  for (const b of episode.beats ?? []) {
+    const dText = (b.hud?.dialogue?.text ?? '').trim();
+    scanJargon(`${b.id}.dialogue`, dText);
+    if (citationRe.test(dText)) {
+      clarityErrors.push(`${b.id}.dialogue contains raw author-year citation ("${dText}"); translate into plain English and keep citation in claims`);
+    }
+    if (dText && episode.captionMode !== 'typewriter') {
+      const nLines = wrapLineCount(dText, maxWrapChars);
+      if (nLines > 3) {
+        clarityErrors.push(`${b.id}.dialogue wraps to ${nLines} lines (> 3 line karaoke max at ${maxWrapChars} chars/line)`);
+      }
+    }
+    scanJargon(`${b.id}.reHookLabel`, b.reHookLabel);
+    if (b.hud?.statusBadge) {
+      scanJargon(`${b.id}.statusBadge`, `${b.hud.statusBadge.title} ${b.hud.statusBadge.subtitle}`);
+    }
+    for (const ft of b.hud?.floatingTexts ?? []) {
+      scanJargon(`${b.id}.floatingText`, ft.text);
+    }
+  }
+}
+
+const clarityPass = allowLegacy ? true : clarityErrors.length === 0;
+record(
+  'Plain-Language Jargon & Caption Integrity Lint',
+  clarityPass,
+  clarityErrors.length === 0
+    ? 'Zero opaque coder/RPG jargon, zero raw spoken citations, and all captions wrap <= 3 lines'
+    : allowLegacy
+      ? `[LEGACY WARN] ${clarityErrors.join('; ')}`
+      : clarityErrors.join('; ')
 );
 
 // ============================================================================

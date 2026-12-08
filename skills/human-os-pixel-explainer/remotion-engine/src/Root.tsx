@@ -86,9 +86,9 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
         defaultProps={{
           title: 'THE 10-SECOND TAB TAX',
-          subtitle: '60-SECOND HUMAN OS PATCH',
+          subtitle: '60-SECOND BRAIN RESET',
           episodeNo: 2,
-          patchVersion: 'PATCH v2.2',
+          patchVersion: 'FIX v2.2',
           biome: 'cozy_desk_hallway',
           palette: 'cozy-midnight-desk',
           showSafeGuides: false,

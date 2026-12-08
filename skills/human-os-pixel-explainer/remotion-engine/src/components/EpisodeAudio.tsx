@@ -1,5 +1,6 @@
 import React from 'react';
 import { Audio, Sequence, staticFile } from 'remotion';
+import { computeVoiceDuckMultiplier } from '../core/audioSync';
 import { BeatTiming, EpisodeSpec } from '../schema/episodeSchema';
 
 interface EpisodeAudioProps {
@@ -35,8 +36,9 @@ export const EpisodeAudio: React.FC<EpisodeAudioProps> = ({
   const fps = episode.meta.fps;
   const bgmFile = episode.meta.bgmPath ?? 'audio/bgm_lofi_chip.wav';
   const hasVo = Boolean(episode.meta.voiceoverPath);
+  const voSegments = episode.voiceoverSegments;
   const bgmBaseVol = hasVo
-    ? episode.meta.bgmVolume * 0.58
+    ? episode.meta.bgmVolume * 0.72
     : episode.meta.bgmVolume;
   const loopEnabled = Boolean(episode.loop?.enabled);
 
@@ -53,7 +55,7 @@ export const EpisodeAudio: React.FC<EpisodeAudioProps> = ({
 
   return (
     <>
-      {/* Chiptune BGM loop with seamless loop seam & pre-reveal breath ducking */}
+      {/* Chiptune BGM loop with seamless loop seam, VO-segment ducking & pre-reveal breath ducking */}
       {bgmBaseVol > 0 && (
         <Audio
           src={staticFile(bgmFile)}
@@ -66,14 +68,20 @@ export const EpisodeAudio: React.FC<EpisodeAudioProps> = ({
               : Math.min(1, Math.max(0, (totalFrames - f) / 24));
             const inSilentBreath = silentWindows.some((w) => f >= w.start && f < w.end);
             const breathMult = inSilentBreath ? 0.08 : 1;
-            return bgmBaseVol * fadeIn * fadeOut * breathMult;
+            const voDuck =
+              voSegments && voSegments.length > 0
+                ? computeVoiceDuckMultiplier(f / fps, voSegments)
+                : hasVo
+                  ? 0.75
+                  : 1;
+            return bgmBaseVol * fadeIn * fadeOut * breathMult * voDuck;
           }}
         />
       )}
 
       {/* Optional external Voiceover track */}
       {episode.meta.voiceoverPath && (
-        <Audio src={staticFile(episode.meta.voiceoverPath)} volume={0.95} />
+        <Audio src={staticFile(episode.meta.voiceoverPath)} volume={1.0} />
       )}
 
       {/* Auto-scheduled Beat SFX cues from episode.json */}
@@ -96,11 +104,13 @@ export const EpisodeAudio: React.FC<EpisodeAudioProps> = ({
           );
         });
 
-        // Subtle rhythmic typewriter blips for dialogue cadence (3 crisp blips per beat)
+        // Subtle rhythmic typewriter blips ONLY when no human voiceover is active
         const dialStart = startFrame + Math.round(beat.hud.dialogue.startAtSec * fps);
-        const blipOffsets = [0, 7, 14].filter(
-          (off) => off + 4 < durationFrames && dialStart + off < totalFrames - 4
-        );
+        const blipOffsets = hasVo
+          ? []
+          : [0, 7, 14].filter(
+              (off) => off + 4 < durationFrames && dialStart + off < totalFrames - 4
+            );
         const blipNodes = blipOffsets.map((off, bIdx) => (
           <Sequence
             key={`${beat.id}-blip-${bIdx}`}

@@ -25,10 +25,10 @@ Never make viewers re-learn UI colors between episodes, and **never rely on colo
 
 | Semantic Role | Fixed Color Token | Paired Shape / Icon (Mandatory) | Example Usage |
 | :--- | :--- | :--- | :--- |
-| **Debuff / Drain / Old Habit** | **Coral** (`pal.dangerBright`, `pal.dangerLight`) | Downward triangle `▼` / skull / `-` diff prefix | `▼ -22 FOCUS`, `- Switch immediately`, `DEBUFF` |
-| **Buff / Gain / New Patch** | **Mint** (`pal.successBright`, `pal.successLight`) | Upward triangle `▲` / check / `+` diff prefix | `▲ +45 FOCUS`, `+ Write 1-line parking note`, `PATCH APPLIED` |
-| **Warning / Re-Hook / Caution** | **Amber** (`pal.accentBright`, `pal.accentCore`) | `!` alert pip / warning diamond | `! RE-HOOK`, `CAUTION: RESIDUE ACTIVE` |
-| **Info / System / Kernel** | **Cyan** (`pal.cyanBright`, `pal.cyanCore`) | `>` chevron / `i` info pip | `> BRAIN OS`, `HUMAN OS v2.1`, `PATCH LOADING` |
+| **Drain / Old Habit** | **Coral** (`pal.dangerBright`, `pal.dangerLight`) | Downward triangle `▼` / skull / `-` diff prefix | `-22 FOCUS`, `- Jump straight to messages`, `TRAP` |
+| **Gain / New Fix** | **Mint** (`pal.successBright`, `pal.successLight`) | Upward triangle `▲` / check / `+` diff prefix | `+45 FOCUS`, `+ Write 1 quick note first`, `FIX READY` |
+| **Warning / Re-Hook / Caution** | **Amber** (`pal.accentBright`, `pal.accentCore`) | `!` alert pip / warning diamond | `! WAIT A SECOND`, `STILL STUCK?` |
+| **Info / Mind View / System** | **Cyan** (`pal.cyanBright`, `pal.cyanCore`) | `>` chevron / `i` info pip | `> INSIDE YOUR BRAIN`, `HUMAN OS`, `QUICK FIX` |
 
 ---
 
@@ -83,14 +83,15 @@ Social platforms re-encode uploaded 1080x1920 video down to **~3–4 Mbps H.264/
 
 Legacy 1x `5x7` captions (`36px` physical on 1080p) are too small for effortless thumb-scroll reading on 6-inch phones.
 
-- **Primary Caption Font (v2.1 Standard — `1.5x–2x` Effective Scale):**
-  - Use our native **bold `7x10` / `8x11` large caption font** (`drawLargeCaptionText` = `10–11` logical px + 2px outline = **44–52 physical px**, `~1.5x` legacy size) OR **`2x` `5x7` bitmap font** (`14` logical px + outline = **64 physical px**, `~1.8x` legacy size) for punchy 2-line captions.
-  - **Line Length:** Strictly **16–18 characters per line** (max 2–3 lines) so every phrase fits comfortably inside `SAFE_ZONE_270.w` (`214px`) at large scale.
-  - **Default Mode — `karaoke` (Word-by-Word Highlight):** Full clause is visible in soft cream (`textMain`) inside a crisp outlined dark plate, while the currently spoken word pops in high-contrast **semantic color** (amber/white default, coral for debuff keywords, mint for buff/patch keywords, cyan for system/science terms).
-  - **Optional Mode — `typewriter`:** Available per episode (`captionMode: 'typewriter'`) for terminal/diagnostic beats.
+- **Primary Caption Font (v2.2 Standard — `1.5x–2x` Effective Scale):**
+  - Use our native **bold `7x10` / `8x11` large caption font** (`drawLargeCaptionText` = `10–11` logical px + 2px outline = **44–52 physical px**, `~1.5x` legacy size) OR **`2x` `5x7` bitmap font** (`14` logical px + outline = **64 physical px**, `~1.8x` legacy size) for punchy 2–3 line captions.
+  - **Line Length:** Strictly **16–18 characters per line** (max 3 lines) so every phrase fits comfortably inside `SAFE_ZONE_270.w` (`214px`) at large scale without silent line clipping.
+  - **Default Mode — `karaoke` (Word-by-Word VO-Synced Highlight):** Full clause is visible in soft cream (`textMain`) inside a crisp outlined dark plate, while the currently spoken word pops in high-contrast **semantic color** driven directly by `vo_<slug>.timing.json` word boundaries.
+  - **Typography Sanitation:** Stick to ASCII hyphens (`-`), apostrophes (`'`), and arrows (`->`) in scripts; `bitmapFont.ts` also auto-normalizes curly quotes, em-dashes (`—`), and ellipses (`…`) so no character ever drops into a blank space.
+  - **Optional Mode — `typewriter`:** Available per episode (`captionMode: 'typewriter'`) for brief diagnostic overlays.
 - **Headline Hook Font (`2x` Mandatory):**
   - `scale: 2` (`10x14` glyphs = `56–64` physical px) with full 8-neighbor dark outline (`outlineColor: pal.void`) + dark pixel backing plate (`plateBg`, `plateBorder`). Max 12 words, visible `< 0.5s`.
-- **Small `5x7` (`1x`) Font Reserved For:** Compact HUD badges (`EP 02`, `PATCH LOADING 42%`), stat labels (`FOCUS 84%`), and terminal metadata—NEVER primary storytelling captions.
+- **Small `5x7` (`1x`) Font Reserved For:** Compact HUD badges (`EP 02`, `QUICK FIX 42%`), stat labels (`FOCUS 84%`), and brief visual tags—NEVER bury essential story explanations inside tiny `5x7` terminal windows.
 
 ---
 
@@ -129,13 +130,11 @@ Before marking any episode complete, inspect `out/<slug>.qa-sheet.png` and still
 
 ---
 
-## 10. Indonesian Localization Design (`meta.lang: "id"`)
+## 10. Primary English Craft & Caption Line-Budget (`meta.lang: "en"` Default)
 
-Indonesian words are on average ~15–22% longer than English equivalents due to agglutinative affixes (`me-...-kan`, `per-...-an`, reduplication like `menunda-nunda`). To keep mobile legibility crisp without text clipping:
+All default Human OS scripts, UI labels, `PatchDiffCard` rows, `EndCard` prompts, and TTS voiceovers target **natural everyday English (`meta.lang: "en"`)**:
 
-- **Schema Field:** Set `meta.lang: "id"` in `EpisodeSchema` (defaults to `"en"` when omitted).
-- **Adjusted Line-Length Cap:** `HumanOsVideo` automatically tightens `drawKaraokeCaption`'s `maxCharsPerLine` from **`16`** (`en`) to **`15`** (`id`) at `scale: 2` (`56–64px` physical), preventing awkward 4th-line truncation inside `SAFE_ZONE_270.w` (`214px`).
-- **Beat Copy Budget (`id`):** Keep Indonesian beat dialogue `<= 38` characters per 2.5–3.5s beat (`<= 16 CPS`) and prefer crisp conversational verbs (`tunda`, `pindah`, `catat`, `jeda`) over formal academic nominalizations.
-- **Semantic Karaoke Keywords:** `src/core/bitmapFont.ts` includes Indonesian keyword sets across all 4 semantic roles (`lelah`/`tunda`/`macet` -> coral; `fokus`/`rencana`/`selesai` -> mint; `tunggu`/`bukan`/`waspada` -> amber; `otak`/`jika`/`maka`/`detik` -> cyan).
-- **Localized HUD & Patch Diffs:** Keep compact RPG terms (`HP`, `RAM`, `FOCUS`, `PATCH`, `DEBUFF`, `BUFF`) universal, while localizing `PatchDiffCard` clauses (`JIKA ... -> MAKA ...`) and `EndCard` comment prompts (`DEBUFF KAMU HARI INI: 1/2/3?`).
+- **Default Schema Setting:** Keep `meta.lang: "en"` (the default when omitted) so captions wrap at `maxCharsPerLine: 16` (`scale: 2`), `generate-voiceover.mjs` selects `en-US-AndrewNeural`, and UI components render clean English labels (`QUICK FIX`, `OLD HABIT` / `NEW FIX`, `IF ... -> ...`, `SAVE THIS FOR LATER`).
+- **Beat Copy Budget (`en`):** Keep beat dialogue `<= 42` characters per 2.5–3.5s beat (`<= 16–17 CPS`) using complete, conversational phrases instead of clipped shorthand.
+- **Plain-Language UI Discipline:** Keep HUD badges and card headers scannable for general audiences (`QUICK FIX`, `BEFORE & AFTER`, `WHICH ONE HITS YOU?`) rather than developer slang (`30S DIFF`, `KERNEL`, `DEBUFF`).
 

@@ -69,7 +69,7 @@ export function getAudioReactiveEnergy(
 }
 
 /** Computes smooth BGM ducking multiplier (0.42..1.0) during active voiceover segments */
-function computeVoiceDuckMultiplier(tSec: number, segments?: readonly VoiceoverSegment[]): number {
+export function computeVoiceDuckMultiplier(tSec: number, segments?: readonly VoiceoverSegment[]): number {
   if (!segments || segments.length === 0) return 1;
   const attack = 0.14;
   const release = 0.22;

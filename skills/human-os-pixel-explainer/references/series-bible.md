@@ -1,6 +1,6 @@
-# Human OS Series Bible (Identity, Continuity & Production Tiers)
+# Human OS Series Bible (Identity, Clarity & Production Tiers)
 
-Consistent brand recognition multiplies completion rate and repeat viewership: viewers should recognize a **Human OS** episode within 0.3 seconds while still experiencing fresh biomes, props, and visual metaphors every time.
+Consistent brand recognition multiplies completion rate and repeat viewership: viewers should recognize a **Human OS** episode within 0.3 seconds while experiencing fresh, easy-to-grasp everyday analogies every time.
 
 ---
 
@@ -10,33 +10,33 @@ Consistent brand recognition multiplies completion rate and repeat viewership: v
 - **Visual Signature (Non-Negotiable Across All Episodes):**
   - **Signature Red Scarf:** Always present (`pal.dangerMid` / `pal.dangerBright` collar + draped or trailing tail). Drapes vertically at rest indoors; trails horizontally with 2-frame follow-through lag only during active movement or outdoor wind.
   - **Oversized Indie-RPG Hoodie + Round Headphones + Cowlick Tuft:** Instant 16-bit silhouette recognizable even at thumbnail scale.
-- **Personality & Role:** Relatable, earnest, occasionally overwhelmed human navigating everyday cognitive glitches—never preachy, never clinical, always discovering a small practical OS patch alongside the viewer.
+- **Personality & Role:** Relatable, earnest, occasionally overwhelmed human navigating everyday mental friction—never preachy, never clinical, never speaking in cryptic tech jargon.
 
 ---
 
-## 2. Episode Numbering & Patch Notes System
+## 2. Episode Numbering & Series Format
 
-Every episode ships as a numbered **Human OS Patch Note**:
-- Format: **`EP <NN> // PATCH v2.<X>`** (stored in `series: { episodeNo, patchVersion, bestiary? }`).
+Every episode ships as a numbered **Human OS Quick Fix**:
+- Format: **`EP <NN> // QUICK FIX`** (stored in `series: { episodeNo, patchVersion, bestiary? }`; `patchVersion` like `FIX v2.2` or `v2.2` stays crisp and readable on the top rail).
 - Examples:
-  - `EP 01 // PATCH v2.1` — *The Wall of Awful* (`wall-of-awful`)
-  - `EP 02 // PATCH v2.2` — *The 10-Second Tab Tax (Attention Residue)* (`attention-residue`)
-  - `EP 03 // PATCH v2.3` — *The Open-Loop Shutdown Patch* (`open-loop-plan`)
-- Patch version numbers give the channel an unmistakable collectible "dev-log for your brain" identity that encourages binge-watching and playlist saves.
+  - `EP 01 // FIX v2.1` — *The Wall of Awful* (`wall-of-awful`)
+  - `EP 02 // FIX v2.2` — *Why a 10-Second Check Steals 20 Minutes* (`attention-residue`)
+  - `EP 03 // FIX v2.3` — *Why Writing One Next Step Quiets Worry* (`open-loop-plan`)
+- Numbered episodes give the channel a collectible "brain reset manual" identity that encourages binge-watching and playlist saves without alienating non-technical viewers.
 
 ---
 
-## 3. Recurring Bestiary (Bosses & System Bugs)
+## 3. Recurring Visual Metaphors (Everyday-Friendly Bestiary)
 
-Bugs and bosses can reappear across episodes as cameos, call-backs, or evolved forms so longtime viewers feel rewarded:
+Visual obstacles can reappear across episodes as cameos or evolved forms—**always pair them with a plain-English explanation on screen** so first-time viewers grasp the feeling immediately:
 
-| Bestiary ID | Visual Archetype | Cognitive / Behavioral Domain | First Appearance |
+| Visual ID | Visual Archetype | Everyday Meaning for Viewers | First Appearance |
 | :--- | :--- | :--- | :--- |
-| **`WALL_OF_AWFUL`** | Armored email boss + stacking emotional masonry bricks | Emotional friction & task initiation paralysis (`COMMUNITY-CONCEPT`) | `wall-of-awful` (EP 01) |
-| **`RESIDUE_GHOST`** | Translucent glowing ghost tab clinging to hero's shoulders after a switch | Attention residue from unfinished / unclosed tasks (`STRONG`, Leroy 2009) | `attention-residue` (EP 02) |
-| **`TAB_SLIME`** | Multiplying bouncing browser-tab slimes clogging working RAM | Unfulfilled-goal intrusive loops (`STRONG`, Masicampo & Baumeister 2011) | `hidden-stamina-bug` |
-| **`SLOT_MIMIC`** | 3-reel variable-reward arcade mimic disguised as a smartphone | Variable-ratio anticipation loops (`METAPHOR` / Schultz RPE) | Backlog |
-| **`CLOCK_WRAITH`** | Looming ticking wall-clock phantom distorting perceived time | Time blindness / deadline panic (`COMMUNITY-CONCEPT` / temporal discounting) | Backlog |
+| **`WALL_OF_AWFUL`** | Armored email boss + stacking emotional bricks | Dread & past embarrassment piling up in front of a small task (`COMMUNITY-CONCEPT`) | `wall-of-awful` (EP 01) |
+| **`RESIDUE_GHOST`** | Glowing translucent shadow of the last task clinging to BIT | Leftover mental focus still stuck on an unfinished task (`STRONG`, Leroy 2009) | `attention-residue` (EP 02) |
+| **`TAB_SLIME`** | Multiplying bouncing task bubbles crowding a workspace | Unfinished to-dos nagging your attention until you write a plan (`STRONG`, Masicampo & Baumeister 2011) | `hidden-stamina-bug` |
+| **`SLOT_MIMIC`** | 3-reel arcade slot machine disguised as a phone | Unpredictable "maybe next swipe" novelty keeping you scrolling (`METAPHOR` / Schultz RPE) | Backlog |
+| **`CLOCK_WRAITH`** | Looming ticking wall-clock phantom freezing the desk | Feeling unable to start anything before an upcoming appointment (`COMMUNITY-CONCEPT`) | Backlog |
 
 ---
 
@@ -45,19 +45,20 @@ Bugs and bosses can reappear across episodes as cameos, call-backs, or evolved f
 ### 1-Second Sound Logo (`audio/human_os_logo.wav`)
 - **Duration:** `1.0s` deterministic 16-bit chiptune boot motif generated by `scripts/generate-audio.mjs`.
 - **Recipe:** Crisp mechanical pixel click (`0.00s`) -> warm 4-note ascending pulse+triangle arpeggio (`C5 -> E5 -> G5 -> B5`, `0.06s–0.55s`) -> soft shimmering sustain decay (`0.55s–1.00s`), low-pass filtered at `4800 Hz`, normalized to `-3 dB` headroom.
-- **Usage:** Trigger gently at the opening of flagship episodes or on `CoverFrame` / `EndCard` transitions without stepping on the 0.5s hook.
+- **Usage:** Trigger gently at the opening or on `CoverFrame` / `EndCard` transitions without stepping on the 0.5s hook or voiceover.
 
 ### Signature HUD Frame (`SeriesHudFrame`)
 - Thin, crisp 1-line pixel top rail tucked neatly at the top of `SAFE_ZONE_270` (`y: 68..78`):
-  - Left badge: **`HUMAN OS v2.1`** (cyan info pip `>` + muted ink plate)
-  - Right badge: **`EP 02`** (or `PATCH v2.2`)
+  - Left badge: **`HUMAN OS`** (cyan chevron `>` + clean dark plate)
+  - Right badge: **`EP 02 // FIX v2.2`**
 - Never steals more than 12 logical pixels vertically; keeps the center focal stage clean.
 
 ### Consistent End Card (`EndCard`)
 - Final `2.0–3.0s` overlay (or integrated beat footer) inside `SAFE_ZONE_270`:
-  - Compact patch badge (`PATCH v2.X INSTALLED ▲`)
-  - 1-tap comment/save prompt (*"Save for your next switch • Comment 1/2/3"*)
-  - Optional next-episode teaser tag + seamless loop bridge phrase leading back to Frame 1.
+  - Compact takeaway badge (`30S FIX UNLOCKED ▲`)
+  - Save prompt (*"SAVE THIS FOR LATER"*)
+  - Clear comment prompt that matches what actually appeared on screen (*"WHICH TRAP HITS YOU MOST?"* — only use `1 / 2 / 3` if 3 numbered choices were clearly presented).
+  - Seamless spoken loop bridge leading straight back into Frame 1's hook.
 
 ---
 
@@ -67,8 +68,8 @@ Visual diversity lives **inside** a consistent Human OS series frame. Choose the
 
 | Tier | Format | Engine Path | Best For | Target Turnaround |
 | :--- | :--- | :--- | :--- | :--- |
-| **Standard Tier** | JSON blueprint (`episodes/<slug>.episode.json`) | Enhanced `HumanOsVideo` + `src/core/` biomes, `characterRig`, `PatchLoadingBar`, `PatchDiffCard`, `ChoiceGridPredict`, `SeriesHudFrame`, karaoke captions | Weekly publishing, A/B testing hook variants, rapid iteration from backlog | Fast (minutes) |
-| **Flagship Tier** | Bespoke TSX module (`src/episodes/<slug>/`) | Custom `props.ts` (3–6 bespoke animated props) + bespoke multi-biome choreography | Pillar topics, viral tentpoles, recurring bestiary boss fights | High-craft showcase |
+| **Standard Tier** | JSON blueprint (`episodes/<slug>.episode.json`) | `HumanOsVideo` + `src/core/` biomes, `characterRig`, `SeriesHudFrame`, `PatchLoadingBar`, `PatchDiffCard`, `ChoiceGridPredict`, VO-synced karaoke captions | Weekly publishing, A/B testing hook variants, rapid iteration from backlog | Fast (minutes) |
+| **Flagship Tier** | Bespoke TSX module (`src/episodes/<slug>/`) | Custom `props.ts` (3–6 bespoke animated props) + bespoke multi-biome choreography + shared `VO_CUES` | Pillar topics, viral tentpoles, recurring bestiary boss fights | High-craft showcase |
 
-- **Recommended Cadence:** **1 Flagship episode per 4–5 Standard episodes** (e.g., 4 Standard episodes testing hooks/mechanics + 1 Flagship boss/bestiary tentpole per month).
-- **Rule of Non-Repetition:** Even in Standard Tier, consecutive episodes MUST vary their biome sequence (from the 8 core biomes), palette pairing (from the 7 core palettes), and interactive CTA archetype.
+- **Recommended Cadence:** **1 Flagship episode per 4–5 Standard episodes** (e.g., 4 Standard episodes testing hooks/mechanics + 1 Flagship boss/metaphor tentpole per month).
+- **Rule of Non-Repetition & Story Logic:** Even in Standard Tier, consecutive episodes MUST vary their biome sequence, palette pairing, and interactive CTA archetype—while ensuring every biome change makes clear narrative sense.

@@ -95,9 +95,24 @@ export const GLYPH_W = 5;
 export const GLYPH_H = 7;
 export const CHAR_ADVANCE = 6;
 
+/** Normalize smart typography & Unicode symbols into supported 5x7 ASCII glyphs so no character turns blank */
+export function normalizeBitmapText(text: string): string {
+  return text
+    .replace(/—/g, '--')
+    .replace(/–/g, '-')
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/…/g, '...')
+    .replace(/→/g, '->')
+    .replace(/▼/g, 'v')
+    .replace(/▲/g, '^')
+    .replace(/•/g, '*');
+}
+
 export function measureText(text: string, scale = 1): number {
-  if (!text.length) return 0;
-  return (text.length * CHAR_ADVANCE - 1) * Math.max(1, Math.round(scale));
+  const norm = normalizeBitmapText(text);
+  if (!norm.length) return 0;
+  return (norm.length * CHAR_ADVANCE - 1) * Math.max(1, Math.round(scale));
 }
 
 export function drawBitmapText(
@@ -123,9 +138,10 @@ export function drawBitmapText(
     platePadY?: number;
   } = {}
 ): number {
+  const cleanText = normalizeBitmapText(text);
   const sc = Math.max(1, Math.round(opt.scale ?? 1));
   const outTh = Math.max(1, Math.round(opt.outlineThickness ?? (sc > 1 ? 1 : sc)));
-  const width = measureText(text, sc);
+  const width = measureText(cleanText, sc);
   const height = GLYPH_H * sc;
   let startX = Math.round(x);
   if (opt.align === 'center') startX = Math.round(x - width / 2);
@@ -170,8 +186,8 @@ export function drawBitmapText(
   };
 
   let cx = startX;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
+  for (let i = 0; i < cleanText.length; i++) {
+    const ch = cleanText[i];
     const glyph = GLYPHS[ch] ?? GLYPHS[ch.toUpperCase()] ?? GLYPHS[' '];
     if (opt.outlineColor !== undefined) {
       // Full 8-neighbor crisp dark pixel outline for 100% legibility over any background
@@ -221,7 +237,7 @@ export function drawScrimmedLabel(
 }
 
 export function wrapBitmapText(text: string, maxCharsPerLine: number): string[] {
-  const words = text.trim().split(/\s+/);
+  const words = normalizeBitmapText(text).trim().split(/\s+/);
   const lines: string[] = [];
   let current = '';
   for (const w of words) {
@@ -240,22 +256,26 @@ const DEBUFF_WORDS = new Set([
   'bug', 'bugs', 'drain', 'drains', 'draining', 'residue', 'awful', 'wall', 'fear',
   'shame', 'guilt', 'crash', 'tax', 'trap', 'debuff', 'leak', 'frozen', 'stuck',
   'overload', 'friction', 'panic', 'lazy', 'broken', 'costs', 'steals', 'loss', 'block',
+  'dread', 'exhausted', 'stalled', 'scroll', 'scrolling', 'worry', 'overwhelm',
   // Indonesian (`lang: 'id'`) debuff keywords
   'lelah', 'tunda', 'menunda', 'jebakan', 'beban', 'macet', 'bocor', 'malas', 'panik', 'rusak', 'residu',
 ]);
 const BUFF_WORDS = new Set([
   'patch', 'flow', 'clear', 'clears', 'reset', 'plan', 'buff', 'start', 'win',
   'shatter', 'shatters', 'done', 'park', 'parked', 'save', 'focus', 'clarity', 'free', 'fix',
+  'step', 'calm', 'quiet', 'breathe', 'tip', 'ready', 'simple',
   // Indonesian (`lang: 'id'`) buff keywords
   'fokus', 'rencana', 'jeda', 'selesai', 'tenang', 'mulai', 'simpan', 'lega', 'beres', 'solusi',
 ]);
 const WARN_WORDS = new Set([
   'wait', 'warning', 'loop', 'loops', 'alert', 'still', 'secret', 'catch', 'twist', 'boss', 'not',
+  'why', 'never', 'actually',
   // Indonesian (`lang: 'id'`) warning keywords
   'tunggu', 'waspada', 'bukan', 'masih', 'rahasia', 'jebak', 'bos',
 ]);
 const INFO_WORDS = new Set([
-  'brain', 'os', 'ram', 'if', 'then', 'switch', 'tab', 'tabs', 'study', 'science', 'seconds', 'sec', '60s',
+  'brain', 'os', 'ram', 'if', 'then', 'switch', 'tab', 'tabs', 'study', 'studies', 'research', 'science',
+  'seconds', 'sec', 'minutes', 'min', '60s', '30s', 'note', 'draft',
   // Indonesian (`lang: 'id'`) system/info keywords
   'otak', 'jika', 'maka', 'detik', 'menit', 'riset', 'studi', 'pindah', 'layar',
 ]);
@@ -288,6 +308,8 @@ export function drawKaraokeCaption(
     maxCharsPerLine?: number;
     scale?: number;
     mode?: 'karaoke' | 'typewriter';
+    /** Optional exact VO-synced word index from vo_<slug>.timing.json */
+    activeWordIdx?: number;
     colors: {
       base: ColorInput;
       active: ColorInput;
@@ -301,18 +323,26 @@ export function drawKaraokeCaption(
     };
   }
 ): { x: number; y: number; w: number; h: number } {
+  const cleanCaption = normalizeBitmapText(text);
   const sc = Math.max(1, Math.round(opt.scale ?? 2));
   // At scale=2 (12px/char), 16 chars = 190px + 12px padding = 202px (comfortably inside 214px safe zone!)
   const maxChars = opt.maxCharsPerLine ?? (sc >= 2 ? 16 : 24);
   const mode = opt.mode ?? 'karaoke';
-  const lines = wrapBitmapText(text, maxChars).slice(0, 3);
+  const wrappedLines = wrapBitmapText(cleanCaption, maxChars);
+  if (wrappedLines.length > 3) {
+    console.warn(`[bitmapFont] Caption wrapped to ${wrappedLines.length} lines (>3) and was clipped: "${cleanCaption}"`);
+  }
+  const lines = wrappedLines.slice(0, 3);
   if (lines.length === 0) return { x: opt.cx, y: opt.bottomY, w: 0, h: 0 };
 
   const allWords = lines.flatMap((ln) => ln.split(' ').filter(Boolean));
   const totalWords = Math.max(1, allWords.length);
   const clampedP = Math.max(0, Math.min(1, progress));
-  const activeWordIdx = Math.min(totalWords - 1, Math.floor(clampedP * totalWords));
-  const visibleCharsTotal = Math.max(2, Math.floor(clampedP * text.length));
+  const activeWordIdx =
+    opt.activeWordIdx !== undefined
+      ? Math.max(0, Math.min(totalWords - 1, opt.activeWordIdx))
+      : Math.min(totalWords - 1, Math.floor(clampedP * totalWords));
+  const visibleCharsTotal = Math.max(2, Math.floor(clampedP * cleanCaption.length));
 
   const lineH = GLYPH_H * sc + (sc >= 2 ? 5 : 4);
   const longestW = Math.max(...lines.map((l) => measureText(l, sc)), 48);

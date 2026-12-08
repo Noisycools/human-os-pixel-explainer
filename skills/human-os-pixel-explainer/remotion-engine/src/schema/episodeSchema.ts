@@ -234,7 +234,23 @@ export const SeriesSpecSchema = z.object({
 
 export const ProgressDeviceSpecSchema = z.object({
   enabled: z.boolean().default(true),
-  label: z.string().default('PATCH LOADING'),
+  label: z.string().default('QUICK FIX'),
+});
+
+export const VoiceoverWordTimingSchema = z.object({
+  word: z.string(),
+  startSec: z.number().min(0),
+  endSec: z.number().min(0),
+});
+
+export const VoiceoverSegmentTimingSchema = z.object({
+  id: z.string(),
+  beatId: z.string().optional(),
+  startSec: z.number().min(0),
+  endSec: z.number().min(0),
+  text: z.string(),
+  spokenText: z.string().optional(),
+  wordTimings: z.array(VoiceoverWordTimingSchema).optional(),
 });
 
 export const CtaSpecSchema = z.object({
@@ -297,6 +313,8 @@ export const BeatSchema = z.object({
     dialogue: z.object({
       speaker: z.string().default('HUMAN OS'),
       text: z.string(),
+      /** Optional pronunciation-only spelling for TTS (e.g. "30s" -> "30 seconds"); never a different sentence */
+      spokenText: z.string().optional(),
       portraitMood: MoodSchema.default('neutral'),
       startAtSec: z.number().min(0).default(0.1),
       charsPerSec: z.number().positive().default(16),
@@ -323,12 +341,14 @@ export const EpisodeSchema = z.object({
     bgmPath: z.string().optional(),
     bgmVolume: z.number().min(0).max(1).default(0.28),
     voiceoverPath: z.string().optional(),
+    voiceoverVoice: z.string().optional(),
+    voiceoverRate: z.string().optional(),
     showSafeGuides: z.boolean().default(false),
-    /** Optional language code for localization (Phase E3 design hook) */
+    /** Language code (defaults to 'en') */
     lang: z.enum(['en', 'id']).optional(),
   }),
-  // v2.1 retention, credibility & series fields (all optional for v1 backward compatibility;
-  // render-episode.mjs enforces non-empty verified `claims` on v2.1 builds)
+  // v2.1 / v2.2 retention, credibility, VO-sync & series fields (all optional for v1 backward compatibility;
+  // render-episode.mjs enforces non-empty verified `claims` on v2.1+ builds)
   hook: HookConfigSchema.optional(),
   headlineHook: z.string().optional(),
   claims: z.array(ScienceClaimSchema).optional(),
@@ -339,6 +359,8 @@ export const EpisodeSchema = z.object({
   reHookAtSec: z.number().min(0).optional(),
   cta: CtaSpecSchema.optional(),
   loop: LoopSpecSchema.optional(),
+  /** Auto-hydrated by render-episode.mjs from vo_<slug>.timing.json for exact VO-caption sync & BGM ducking */
+  voiceoverSegments: z.array(VoiceoverSegmentTimingSchema).optional(),
   beats: z.array(BeatSchema).min(1),
 });
 
@@ -360,6 +382,8 @@ export type ScienceClaim = z.infer<typeof ScienceClaimSchema>;
 export type PatchSpec = z.infer<typeof PatchSpecSchema>;
 export type SeriesSpec = z.infer<typeof SeriesSpecSchema>;
 export type CtaSpec = z.infer<typeof CtaSpecSchema>;
+export type VoiceoverWordTiming = z.infer<typeof VoiceoverWordTimingSchema>;
+export type VoiceoverSegmentTiming = z.infer<typeof VoiceoverSegmentTimingSchema>;
 export type BeatSpec = z.infer<typeof BeatSchema>;
 export type EpisodeSpec = z.infer<typeof EpisodeSchema>;
 

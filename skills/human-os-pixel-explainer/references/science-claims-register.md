@@ -15,10 +15,14 @@ Every psychological, neuroscientific, or behavioral claim used in a Human OS epi
 
 ---
 
-## Mandatory Editorial Safety Rules
+## Mandatory Editorial Safety & Plain-English Translation Rules
 1. **No Diagnostic or Medical Language:** On topics touching ADHD, anxiety, depression, or burnout, NEVER diagnose the viewer (*"If you do this, you have ADHD"*) or promise clinical treatment (*"This fixes anxiety"*). Frame as everyday human cognitive friction and practical behavioral tools.
-2. **Distinguish Mechanism from Metaphor:** Visual metaphors (RAM tanks, battery cables, boss walls, slot machines) illustrate *processes*; scripts must never blur the game metaphor into fake neuroscience.
-3. **Source Discipline:** Every episode JSON or config MUST declare a `claims` array (`text`, `evidence`, `source`, optional `url`). Claims lacking a source fail the build.
+2. **Distinguish Mechanism from Metaphor:** Visual metaphors (overstuffed desks, battery leaks, brick walls, slot machines) illustrate *processes*; scripts must never blur the game metaphor into fake neuroscience.
+3. **Source Discipline vs. Spoken Plain English:** Every episode JSON or config MUST declare a `claims` array (`text`, `evidence`, `source`, optional `url`)—claims lacking a verified source fail the build. **However, NEVER dump raw academic citations or jargon into spoken voiceover or captions** (e.g. NEVER say *"Leroy 2009: open tasks leave residue"* or *"Zeigarnik Effect causes RAM overload"*). Put formal citations in `claims`, and translate them into conversational everyday English on screen:
+   - *Bad (jargon / raw citation):* `"Leroy 2009: open tasks leave residue."`
+   - *Good (plain English):* `"Studies show part of your mind stays stuck on unfinished tasks."`
+   - *Bad (misattribution):* `"Psychologists call this the Wall of Awful."`
+   - *Good (accurate + clear):* `"ADHD coach Brendan Mahan calls this emotional wall the 'Wall of Awful.'"`
 
 ---
 

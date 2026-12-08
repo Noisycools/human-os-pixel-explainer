@@ -1,13 +1,12 @@
-# Human OS Pixel Explainer Plugin (v2.1.0 — Retention, Credibility, Series & Visual Craft)
+# Human OS Pixel Explainer Plugin (v2.2.0 — Plain-English Clarity, Single Analogy, VO-Caption Sync & Craft)
 
 A reusable Antigravity plugin and Remotion pixel-game video engine for producing studio-grade, retention-engineered 9:16 vertical 16-bit/hi-bit pixel-art explainer videos (15–60s) for TikTok, Instagram Reels, and YouTube Shorts.
 
-## What's New in v2.1.0
-- **Retention Story Architecture:** Sub-0.5s `2x` headline hooks (3 variants per episode: `paradox`, `counterintuitive`, `shame-reframe`), persistent `PatchLoadingBar` (`0% -> 100%`), mandatory 40–50% re-hooks, `<= 17` chars/sec reading speed, `1.0–1.5s` micro-event cadence, 60-second If-Then `PatchDiffCard`, interactive `ChoiceGridPredict` countdowns, and seamless loop seams.
-- **Verified Science Credibility:** `references/science-claims-register.md` with `STRONG | CONTESTED | METAPHOR | COMMUNITY-CONCEPT` taxonomy and build-time claim/source validation in `render-episode.mjs`.
-- **Series Identity & Two-Tier Production:** `references/series-bible.md` defining Standard (JSON-driven) vs. Flagship (bespoke TSX) tiers, `SeriesHudFrame`, `CoverFrame`, `EndCard`, recurring bestiary, and a 1-second chiptune sound logo.
-- **Mobile Legibility & Compression Resilience:** Large `1.5x–2x` karaoke word-highlight captions (`16–18` chars/line), fixed coral/mint/amber/cyan color semantics + shape icons (`▼`/`▲`/`!`/`>`), `crt_glitch` Brain OS entry signature, lifted `cozy-midnight-desk` darks, `--hq` (CRF 14), `--compress-test` (3.5 Mbps stress check), and WCAG `<= 3` flashes/sec safety gate.
-- **Analytics & Backlog Loop:** `analytics/episode-log.csv`, `references/postmortem.md` (Step 7), and `references/topic-backlog.md` (30 verified/tagged topics with 3 hook variants each).
+## What's New in v2.2.0
+- **Plain-English Clarity & Single Everyday Analogy (Opsi A):** Keeps retro pixel-game charm (`FOCUS`, `ENERGY`, `QUICK FIX`, `STEP 1/2/3`) while banning cryptic programmer/sysadmin/RPG jargon (`DIFF`, `KERNEL`, `DAEMON`, `.EXE`, `DEBUFF`, `RAM SPLIT`) and raw academic citations (`Leroy 2009:`) from spoken scripts, captions, and primary UI labels. Enforces **one universal everyday analogy** and **story-justified biome switches** per episode.
+- **Single-Source Voiceover & Word-Synced Karaoke Captions:** `scripts/generate-voiceover.mjs` now reads beat `dialogue.text` directly from episode JSON, captures `edge-tts` `WordBoundary` timestamps into `public/audio/vo_<slug>.timing.json`, and `render-episode.mjs` + `HumanOsVideo.tsx` drive word-by-word karaoke highlights and smooth BGM ducking (`EpisodeAudio.tsx`) straight from actual spoken timings.
+- **22-Check Automated QA Gate (`qa/verify.mjs`):** Adds **Check 21 (Voiceover & Subtitle Sync Gate)** and **Check 22 (Plain-Language Jargon & Caption Integrity Lint)** on top of all 20 retention, pixel-craft, loop-seam, safety, and compression checks.
+- **Previous v2.1 Foundations Retained:** Sub-0.5s `2x` headline hooks (3 variants), persistent progress bar, 40–50% re-hooks, `<= 17` CPS reading ceiling, If-Then takeaway card, `ChoiceGridPredict`, `CoverFrame`, `--hq` (CRF 14), `--compress-test` (3.5 Mbps), `science-claims-register.md`, `analytics/episode-log.csv`, and 30-topic `topic-backlog.md`.
 
 ## Architecture: Two-Tier Hybrid Engine
 
@@ -37,7 +36,8 @@ npm run audio
 node scripts/render-episode.mjs wall-of-awful --hq --cover --compress-test
 node ../qa/verify.mjs out/wall-of-awful.mp4
 
-# Standard JSON episode (with hook A/B variant selection)
-node scripts/render-episode.mjs episodes/attention-residue.episode.json --hq --cover --hook-variant paradox
-node ../qa/verify.mjs out/attention-residue.mp4 episodes/attention-residue.episode.json
+# Standard JSON episode: generate word-synced VO, render HQ + cover, and run 22-check QA
+node scripts/generate-voiceover.mjs episodes/attention-residue.episode.json
+node scripts/render-episode.mjs episodes/attention-residue.episode.json --hq --cover --compress-test
+node ../qa/verify.mjs out/attention-residue.mp4 episodes/attention-residue.episode.json --require-vo
 ```

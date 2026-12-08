@@ -439,7 +439,7 @@ const BeatScene: React.FC<BeatSceneProps> = ({
         drawEndCard(buf, pal, {
           patchVersion: episode.series?.patchVersion,
           commentPrompt:
-            episode.cta?.commentPrompt ?? 'YOUR DEBUFF TODAY: 1 / 2 / 3?',
+            episode.cta?.commentPrompt ?? 'WHICH TRAP HITS YOU MOST?',
           y: Math.max(cursorY + 2, 134),
         });
       }
@@ -483,13 +483,46 @@ const BeatScene: React.FC<BeatSceneProps> = ({
         drawFloatingStatText(buf, pal, ft, effectiveLocalFrame, fps);
       }
 
-      // Zone C: Large Mobile-First Karaoke Caption (v2.1 default) OR Legacy DialogueBox
+      // Zone C: Large Mobile-First Karaoke Caption (v2.2 VO-synced default) OR Legacy DialogueBox
       if (useKaraoke) {
         const dial = beat.hud.dialogue;
         if (dial.text.trim().length > 0) {
-          const elapsed = Math.max(0, effectiveLocalFrame / fps - dial.startAtSec);
-          const speakDur = Math.max(0.8, beat.durationSec - dial.startAtSec - 0.25);
-          const progress = clamp(elapsed / speakDur, 0, 1);
+          const globalSec = effectiveGlobalFrame / fps;
+          const beatStartSec = beatStartFrame / fps;
+          const matchedVo = episode.voiceoverSegments?.find(
+            (s) =>
+              s.beatId === beat.id ||
+              s.id === beat.id ||
+              (s.startSec >= beatStartSec - 0.15 &&
+                s.startSec < beatStartSec + beat.durationSec)
+          );
+
+          let activeWordIdx: number | undefined;
+          let progress = 0;
+          if (matchedVo) {
+            const segDur = Math.max(0.25, matchedVo.endSec - matchedVo.startSec);
+            progress = clamp((globalSec - matchedVo.startSec) / segDur, 0, 1);
+            if (matchedVo.wordTimings && matchedVo.wordTimings.length > 0) {
+              const wt = matchedVo.wordTimings;
+              if (globalSec <= wt[0].startSec) {
+                activeWordIdx = 0;
+              } else if (globalSec >= wt[wt.length - 1].startSec) {
+                activeWordIdx = wt.length - 1;
+              } else {
+                const foundIdx = wt.findIndex(
+                  (w, i) =>
+                    globalSec >= w.startSec &&
+                    (i === wt.length - 1 || globalSec < wt[i + 1].startSec)
+                );
+                activeWordIdx = foundIdx >= 0 ? foundIdx : 0;
+              }
+            }
+          } else {
+            const elapsed = Math.max(0, effectiveLocalFrame / fps - dial.startAtSec);
+            const speakDur = Math.max(0.8, beat.durationSec - dial.startAtSec - 0.25);
+            progress = clamp(elapsed / speakDur, 0, 1);
+          }
+
           drawKaraokeCaption(buf, dial.text, progress, {
             cx: Math.round(safeX + safeW / 2),
             bottomY: safeBottom,
@@ -497,6 +530,7 @@ const BeatScene: React.FC<BeatSceneProps> = ({
             maxCharsPerLine: episode.meta.lang === 'id' ? 15 : 16,
             scale: 2,
             mode: 'karaoke',
+            activeWordIdx,
             colors: {
               base: pal.textMain,
               active: pal.textWhite,

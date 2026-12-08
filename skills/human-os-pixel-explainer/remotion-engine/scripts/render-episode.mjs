@@ -186,6 +186,35 @@ if (BESPOKE_MAP[args.target]) {
   const episode = JSON.parse(fs.readFileSync(episodeAbs, 'utf8'));
   validateClaims(episode.claims, episode.meta?.id ?? args.target, args.allowLegacy);
 
+  // Hydrate & validate word-synced Voiceover timing manifest when present
+  const voSlug = episode.meta?.id ?? path.basename(episodeAbs, '.episode.json');
+  const timingJsonPath = path.join(ENGINE_DIR, 'public', 'audio', `vo_${voSlug}.timing.json`);
+  const voWavPath = path.join(ENGINE_DIR, 'public', 'audio', `vo_${voSlug}.wav`);
+  if (fs.existsSync(timingJsonPath)) {
+    const manifest = JSON.parse(fs.readFileSync(timingJsonPath, 'utf8'));
+    const normSync = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const beatMap = new Map((episode.beats ?? []).map((b) => [b.id, b]));
+    for (const seg of manifest.segments ?? []) {
+      const b = beatMap.get(seg.beatId ?? seg.id);
+      if (b && normSync(b.hud?.dialogue?.text) !== normSync(seg.text)) {
+        console.error(
+          `FAIL [VO Sync Gate]: Beat "${b.id}" caption text ("${b.hud?.dialogue?.text}") does not match voiceover timing manifest ("${seg.text}"). Re-run: node scripts/generate-voiceover.mjs ${args.target}`
+        );
+        process.exit(1);
+      }
+    }
+    if (!episode.meta.voiceoverPath && fs.existsSync(voWavPath)) {
+      episode.meta.voiceoverPath = manifest.audioFile ?? `audio/vo_${voSlug}.wav`;
+    }
+    episode.voiceoverSegments = manifest.segments;
+    console.log(`[VO Sync Gate] PASS: Hydrated ${(manifest.segments ?? []).length} word-synced cue(s) from ${path.basename(timingJsonPath)}.`);
+  } else if (episode.meta?.voiceoverPath && !args.allowLegacy) {
+    console.error(
+      `FAIL [VO Sync Gate]: meta.voiceoverPath is set ("${episode.meta.voiceoverPath}") but missing timing manifest ${timingJsonPath}. Run: node scripts/generate-voiceover.mjs ${args.target}`
+    );
+    process.exit(1);
+  }
+
   if (args.safeGuides) episode.meta.showSafeGuides = true;
   if (args.hookVariant && episode.hook?.variants) {
     const match = episode.hook.variants.find((v) => v.id === args.hookVariant);
@@ -226,10 +255,10 @@ if (BESPOKE_MAP[args.target]) {
   coverProps = {
     title: primaryHook,
     subtitle: episode.patch
-      ? `${episode.patch.durationSec}S HUMAN OS PATCH`
-      : '60S HUMAN OS PATCH',
+      ? `${episode.patch.durationSec}S BRAIN RESET`
+      : '60S BRAIN RESET',
     episodeNo: episode.series?.episodeNo ?? 1,
-    patchVersion: episode.series?.patchVersion ?? 'PATCH v2.1',
+    patchVersion: episode.series?.patchVersion ?? 'FIX v2.2',
     biome: episode.beats[0]?.biome ?? 'cozy_desk_hallway',
     palette: episode.beats[0]?.palette ?? 'cozy-midnight-desk',
     showSafeGuides: args.safeGuides,

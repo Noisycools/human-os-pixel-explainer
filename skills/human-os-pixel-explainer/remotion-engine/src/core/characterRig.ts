@@ -272,8 +272,8 @@ export function drawLayeredCharacter(
   // 2-3 frame micro-expression reactive offsets (`startled_shock` & `relief_exhale`)
   const microFrame3 = Math.floor(frame / 2) % 3;
   if (mood === 'startled_shock') {
-    // 3-frame snappy startle pop: snap up -> slight recoil -> tense settle
-    const popY = microFrame3 === 0 ? -2 : microFrame3 === 1 ? -1 : 0;
+    // 3-frame snappy startle pop: keep neck connected while brows/torso react
+    const popY = microFrame3 === 0 ? -1 : 0;
     headDy += popY;
     torsoLean -= microFrame3 === 0 ? 2 : 1;
   } else if (mood === 'relief_exhale') {
@@ -452,7 +452,10 @@ export function drawLayeredCharacter(
 
   // --- LAYER 5: HEAD, HAIR & HEADPHONES ---
   const hx = mx + torsoLean + headDx;
-  const hy = 18 + totalYShift + seatDrop + headDy;
+  const hy = 20 + totalYShift + seatDrop + headDy;
+  // Neck bridge connecting chin cleanly into scarf collar
+  sp.rect(hx - 2, hy + 6, 6, Math.max(4, torsoY - (hy + 6) + 1), pal.skinShadow);
+  sp.rect(hx - 1, hy + 6, 4, Math.max(4, torsoY - (hy + 6) + 1), pal.skinMid);
   // Hair volume
   sp.ellipse(hx, hy - 2, 11, 9, pal.hairDark);
   sp.ellipse(hx + 1, hy - 3, 10, 7, pal.hairMid);

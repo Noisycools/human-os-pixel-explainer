@@ -676,9 +676,9 @@ export function drawSeriesHudFrame(
   buf.rectOutline(x, y, w, h, pal.void);
   buf.rect(x + 1, y + 1, w - 2, 1, pal.cyanDeep);
 
-  // Cyan info chevron icon + OS version tag
+  // Cyan info chevron icon + clean series tag
   drawCoreIcon(buf, x + 3, y + 2, 'arrow_right', pal.cyanBright, pal.cyanCore);
-  const leftTag = opt.osVersion ?? 'HUMAN OS v2.1';
+  const leftTag = opt.osVersion ?? 'HUMAN OS';
   drawBitmapText(buf, x + 12, y + 2, leftTag, pal.cyanCore, { shadowColor: pal.void });
 
   const epStr = opt.episodeNo !== undefined ? `EP${String(opt.episodeNo).padStart(2, '0')}` : '';
@@ -724,7 +724,7 @@ export function drawPatchLoadingBar(
   buf.rect(x + 1, y + 1, w - 2, h - 2, pal.panelBg);
   buf.rectOutline(x + 1, y + 1, w - 2, h - 2, accent);
 
-  const label = opt.label ?? (ready ? 'PATCH READY' : 'PATCH LOADING');
+  const label = opt.label ?? (ready ? 'FIX READY' : 'QUICK FIX');
   drawCoreIcon(buf, x + 4, y + 3, icon, accent, light);
   drawBitmapText(buf, x + 13, y + 3, label, pal.textWhite, { shadowColor: pal.void });
 
@@ -819,13 +819,13 @@ export function drawPatchDiffCard(
 
   const oldLines = opt.diff.length > 0
     ? wrapBitmapText(`- ${opt.diff[0].old}`, 28).slice(0, 2)
-    : ['- Auto-pilot reflex'];
+    : ['- Old autopilot habit'];
   const newText =
     opt.ifClause && opt.thenClause
       ? `+ IF ${opt.ifClause} -> ${opt.thenClause}`
       : opt.diff.length > 0
         ? `+ ${opt.diff[0].new}`
-        : '+ Run 60s OS patch';
+        : '+ Try this 60s reset';
   const newLines = wrapBitmapText(newText, 28).slice(0, 3);
 
   const hasStats = Boolean(opt.statBefore && opt.statAfter);
@@ -848,9 +848,9 @@ export function drawPatchDiffCard(
     accentTopBar: pal.successDark,
   });
 
-  // Terminal header
+  // Clean header
   drawCoreIcon(buf, x + 6, y + 6, 'check', pal.successBright, pal.textWhite, pal.void);
-  const header = opt.title ?? `OS PATCH // ${opt.durationSec ?? 60}S DIFF`;
+  const header = opt.title ?? `${opt.durationSec ?? 60}S RESET // OLD VS NEW`;
   drawBitmapText(buf, x + 16, y + 6, header.toUpperCase(), pal.successLight, {
     shadowColor: pal.void,
   });
@@ -1024,12 +1024,12 @@ export function drawEndCard(
     buf,
     x + 17,
     y + 6,
-    `${(opt.patchVersion ?? 'PATCH v2.1').toUpperCase()} INSTALLED`,
+    `${(opt.patchVersion ?? 'QUICK FIX').toUpperCase()} UNLOCKED`,
     pal.successLight,
     { shadowColor: pal.void }
   );
 
-  const saveText = opt.saveCue ?? 'SAVE THIS PATCH FOR LATER';
+  const saveText = opt.saveCue ?? 'SAVE THIS TIP FOR LATER';
   drawBitmapText(buf, x + Math.round(w / 2), y + 20, saveText.toUpperCase(), pal.accentCore, {
     align: 'center',
     shadowColor: pal.void,
@@ -1098,8 +1098,8 @@ export function drawCoverFrame(
 
   opt.drawHero(buf, cardX + Math.round(cardW / 2), cardY + cardH - 14);
 
-  // Bottom patch/series callout pill
-  const sub = opt.subtitle ?? '60-SECOND HUMAN OS PATCH';
+  // Bottom quick-fix callout pill
+  const sub = opt.subtitle ?? '60-SECOND BRAIN RESET';
   drawNineSliceBox(buf, SAFE_ZONE_270.x0 + 8, cardY + cardH + 10, SAFE_ZONE_270.w - 16, 22, pal, {
     bg: pal.successDark,
     border: pal.successBright,
